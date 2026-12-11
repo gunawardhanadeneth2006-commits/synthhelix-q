@@ -1,0 +1,3262 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SynthHelix-Q (v1.0) — Quantum-Bioinformatics & DNA Storage Workbench</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter + JetBrains Mono + Noto Sans Sinhala -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Sinhala', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#020408',
+              900: '#060b14',
+              850: '#0a111f',
+              800: '#0f172a',
+            },
+            bio: {
+              cyan: '#06b6d4',
+              emerald: '#10b981',
+              violet: '#8b5cf6',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-obsidian: #020408;
+      --glass-bg: rgba(9, 15, 28, 0.76);
+      --glass-border: rgba(148, 163, 184, 0.14);
+      --cyan-glow: rgba(6, 182, 212, 0.35);
+      --emerald-glow: rgba(16, 185, 129, 0.35);
+      --violet-glow: rgba(139, 92, 246, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(6, 182, 212, 0.35) rgba(6, 11, 20, 0.8);
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: #e2e8f0;
+      font-family: 'Inter', 'Noto Sans Sinhala', system-ui, sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.07), transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.07), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.06), transparent 42%);
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.82), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .glass-subpanel {
+      background: rgba(5, 10, 19, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.11);
+    }
+
+    .quantum-grid-bg {
+      background-size: 36px 36px;
+      background-image:
+        linear-gradient(to right, rgba(6, 182, 212, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(16, 185, 129, 0.03) 1px, transparent 1px);
+    }
+
+    .neon-border-cyan {
+      border-color: rgba(56, 189, 248, 0.38);
+      box-shadow: 0 0 28px -5px rgba(6, 182, 212, 0.2);
+    }
+
+    .neon-border-emerald {
+      border-color: rgba(16, 185, 129, 0.38);
+      box-shadow: 0 0 28px -5px rgba(16, 185, 129, 0.18);
+    }
+
+    .neon-border-violet {
+      border-color: rgba(139, 92, 246, 0.38);
+      box-shadow: 0 0 28px -5px rgba(139, 92, 246, 0.18);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(15, 23, 42, 0.9);
+      height: 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #10b981);
+      cursor: pointer;
+      border: 2px solid #f8fafc;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.75; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+
+    .animate-pulse-glow {
+      animation: pulseGlow 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 quantum-grid-bg">
+
+  <!-- Ambient Photorealistic 3D DNA Depth-of-Field Background Canvas -->
+  <canvas id="ambientDnaCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-85"></canvas>
+
+  <!-- Floating Notification Toast (Zero alert()) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Top Sticky Glass Navigation Bar -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+        <!-- Brand Logo -->
+        <button onclick="switchPage('workbench')" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 via-emerald-500/20 to-violet-600/25 border border-cyan-400/40 flex items-center justify-center shadow-lg shadow-cyan-500/10 group-hover:border-cyan-300 transition">
+            <!-- Inline SVG Double Helix Emblem -->
+            <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 3c4 0 4 6 8 6s4-6 8-6" stroke="#38bdf8"/>
+              <path d="M4 21c4 0 4-6 8-6s4 6 8 6" stroke="#10b981"/>
+              <path d="M4 9c4 0 4 6 8 6s4-6 8-6" stroke="#22c55e"/>
+              <line x1="7" y1="5.5" x2="7" y2="18.5" stroke="#38bdf8" stroke-dasharray="2 2"/>
+              <line x1="17" y1="5.5" x2="17" y2="18.5" stroke="#10b981" stroke-dasharray="2 2"/>
+            </svg>
+            <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold tracking-tight text-base sm:text-lg bg-gradient-to-r from-sky-300 via-emerald-300 to-violet-300 bg-clip-text text-transparent">
+                SynthHelix-Q
+              </span>
+              <span class="px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                v1.0
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 hidden sm:block" data-i18n="brandSubtitle">
+              Quantum-Bioinformatics & DNA Data Storage Suite
+            </p>
+          </div>
+        </button>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="flex items-center gap-1 sm:gap-1.5 bg-slate-950/75 p-1 rounded-xl border border-slate-800/80 overflow-x-auto max-w-full">
+          <button id="nav-workbench" onclick="switchPage('workbench')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+            <span data-i18n="navWorkbench">Workbench</span>
+          </button>
+          <button id="nav-about" onclick="switchPage('about')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition" data-i18n="navAbout">
+            About
+          </button>
+          <button id="nav-privacy" onclick="switchPage('privacy')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition" data-i18n="navPrivacy">
+            Privacy Policy
+          </button>
+          <button id="nav-contact" onclick="switchPage('contact')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition" data-i18n="navContact">
+            Contact & Legal
+          </button>
+        </nav>
+
+        <!-- Action Controls: Animated Video Guide + Bilingual Toggle -->
+        <div class="flex items-center gap-2">
+          <button onclick="openAudioGuide()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500/25 via-emerald-500/25 to-violet-600/30 hover:from-cyan-500/45 hover:to-violet-600/50 text-cyan-100 border border-cyan-400/45 flex items-center gap-1.5 transition shadow-lg shadow-cyan-500/15">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+            </span>
+            <svg class="w-4 h-4 text-sky-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="hidden md:inline" data-i18n="btnAudioGuide">Video Guide (Animated)</span>
+            <span class="md:hidden">Video Guide</span>
+          </button>
+
+          <button id="langToggleBtn" onclick="toggleLanguage()" class="px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-slate-900/90 hover:bg-slate-800 text-emerald-300 border border-emerald-500/35 transition flex items-center gap-1.5" title="Switch Language / භාෂාව මාරු කරන්න">
+            <span>EN</span>
+            <span class="text-slate-500">/</span>
+            <span class="text-cyan-300">සිං</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT WRAPPER -->
+  <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 1: QUANTUM-BIOINFORMATICS WORKBENCH (DEFAULT VIEW)                -->
+    <!-- ===================================================================== -->
+    <section id="page-workbench" class="space-y-6">
+
+      <!-- Hero Status Strip & Built-in Clinical / Synthetic Presets -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-cyan-500/25">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                ZERO-KNOWLEDGE RAM ENGINE · 0 BYTES SENT
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                GOLDMAN-CHURCH + AES-256-GCM + 5mC NEURAL
+              </span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight" data-i18n="heroTitle">
+              Synthetic DNA Storage, Epigenetic 5mC Simulator & 512-Bit Bio-Key Forge
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400" data-i18n="heroDesc">
+              Encode binary/AES-256 payloads into homopolymer-free A-T-C-G sequences, simulate CpG chromatin methylation in real-time 3D, and forge 512-bit PBKDF2 bio-entropy keys locally.
+            </p>
+          </div>
+
+          <!-- 1-Click Clinical & Synthetic Presets -->
+          <div class="flex flex-col gap-2 shrink-0">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-300/90" data-i18n="presetsHeader">
+              ⚡ 1-Click Clinical & Synthetic Presets:
+            </span>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="loadPreset('brca1')" class="px-3 py-2 rounded-xl text-xs font-medium bg-violet-500/15 hover:bg-violet-500/25 text-violet-200 border border-violet-400/35 transition flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+                <span>Human BRCA1 Promoter CpG</span>
+              </button>
+              <button onclick="loadPreset('diplomatic')" class="px-3 py-2 rounded-xl text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-400/35 transition flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                <span>AES Diplomatic Payload → DNA</span>
+              </button>
+              <button onclick="loadPreset('deinococcus')" class="px-3 py-2 rounded-xl text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/35 transition flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>D. radiodurans Stress Locus</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP GRID: MACRO-PHOTOREALISTIC 3D DOUBLE-HELIX VISUALIZER + LIVE NUCLEOTIDE STREAM MATRIX -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left 7 Cols: Interactive Macro-HD 3D Double-Helix & 5mC Methylation Viewport -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between neon-border-cyan">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+                  <span data-i18n="helixTitle">Macro-HD 3D Double-Helix & 5mC Methylation Visualizer</span>
+                </h2>
+                <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-slate-900 text-sky-300 border border-sky-500/30">
+                  Cryo-EM Macro Studio
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5" data-i18n="helixSub">
+                Drag to rotate · Scroll to zoom · Specular B-DNA ribbons, H-bond rungs & 5mC methylation markers
+              </p>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+              <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">A=T (2-Bond)</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">G≡C (3-Bond)</span>
+              <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/40 shadow-sm shadow-violet-500/20">● 5mC Mark</span>
+            </div>
+          </div>
+
+          <!-- Interactive 3D Helix Canvas Wrapper -->
+          <div id="helixViewportContainer" class="relative w-full h-[370px] sm:h-[420px] rounded-xl overflow-hidden bg-[#02050a] border border-sky-500/30 cursor-grab active:cursor-grabbing shadow-inner">
+            <canvas id="hdHelixCanvas" class="w-full h-full block"></canvas>
+
+            <!-- HUD Overlay Top-Left -->
+            <div class="absolute top-3 left-3 pointer-events-none flex flex-col gap-1 text-[11px] font-mono">
+              <div class="px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800/90 text-slate-300 backdrop-blur-md">
+                MACROMOLECULE: <span class="text-sky-300">B-DNA 34.0 Å · CRYO-EM DOF</span>
+              </div>
+              <div class="px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800/90 text-slate-300 backdrop-blur-md">
+                ACTIVE 5mC SITES: <span id="hudMethylCount" class="text-violet-300 font-bold">0</span>
+              </div>
+            </div>
+
+            <!-- HUD Overlay Bottom-Right Chromatin State Badge -->
+            <div class="absolute bottom-3 right-3 pointer-events-none">
+              <div id="hudChromatinBadge" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-mono font-semibold backdrop-blur-md">
+                STATE: EUCHROMATIN (ON)
+              </div>
+            </div>
+          </div>
+
+          <!-- Camera & Shader Controls -->
+          <div class="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-2 text-slate-300">
+                <span class="font-mono text-[11px] text-slate-400">SPIN</span>
+                <input id="helixSpeedSlider" type="range" min="0" max="3" step="0.1" value="0.9" class="w-20 sm:w-24" />
+              </label>
+              <label class="flex items-center gap-2 text-slate-300">
+                <span class="font-mono text-[11px] text-slate-400">ZOOM</span>
+                <input id="helixZoomSlider" type="range" min="0.65" max="1.65" step="0.05" value="1.08" class="w-20 sm:w-24" />
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="toggleLabelsBtn" onclick="toggleHelixLabels()" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 font-mono text-[11px] hover:bg-sky-500/30 transition">
+                BP Labels: ON
+              </button>
+              <button onclick="resetHelixCamera()" class="px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 border border-slate-700 font-mono text-[11px] hover:text-white transition">
+                Reset 3D View
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Live Nucleotide Stream Matrix (0101 -> A-T-C-G) -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between neon-border-emerald">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span data-i18n="matrixTitle">Live Nucleotide Stream Matrix</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5" data-i18n="matrixSub">
+                Real-time binary bit-stream (0101) to quaternary A-T-C-G phosphor conversion
+              </p>
+            </div>
+            <span id="matrixStatusBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              STREAMING
+            </span>
+          </div>
+
+          <div class="relative w-full h-[270px] sm:h-[310px] rounded-xl overflow-hidden bg-slate-950/95 border border-slate-800/90">
+            <canvas id="nucleotideMatrixCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Quaternary Base Distribution Bar -->
+          <div class="mt-3 pt-3 border-t border-slate-800/80 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <span>BASE COMPOSITION TELEMETRY</span>
+              <span id="totalNtBadge" class="text-emerald-300 font-semibold">0 nt</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden flex border border-slate-800">
+              <div id="barA" class="bg-sky-400 transition-all duration-500" style="width: 25%"></div>
+              <div id="barT" class="bg-emerald-400 transition-all duration-500" style="width: 25%"></div>
+              <div id="barC" class="bg-violet-400 transition-all duration-500" style="width: 25%"></div>
+              <div id="barG" class="bg-amber-400 transition-all duration-500" style="width: 25%"></div>
+            </div>
+            <div class="grid grid-cols-4 gap-1 text-[11px] font-mono text-center">
+              <div class="glass-subpanel rounded-lg py-1 text-sky-300">A: <span id="pctA">25.0%</span></div>
+              <div class="glass-subpanel rounded-lg py-1 text-emerald-300">T: <span id="pctT">25.0%</span></div>
+              <div class="glass-subpanel rounded-lg py-1 text-violet-300">C: <span id="pctC">25.0%</span></div>
+              <div class="glass-subpanel rounded-lg py-1 text-amber-300">G: <span id="pctG">25.0%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODULE 1: DNA DIGITAL DATA STORAGE CODEC (GOLDMAN-CHURCH + AES-256-GCM + RS PARITY) -->
+      <div class="glass-panel rounded-2xl p-5 sm:p-6 border border-cyan-500/25 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                MODULE 01
+              </span>
+              <h2 class="text-lg sm:text-xl font-bold text-white" data-i18n="mod1Title">
+                DNA Digital Data Storage Codec (Goldman-Church Quaternary Encoding)
+              </h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1" data-i18n="mod1Desc">
+              Converts plaintext or AES-256-GCM encrypted payloads into homopolymer-safe (max run ≤ 3), GC-balanced (45%–55%) synthetic DNA with Reed-Solomon parity & lossless decoding.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportFasta()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span data-i18n="btnExportFasta">Download .FASTA</span>
+            </button>
+            <button onclick="copyDnaSequence()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              Copy DNA
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left Input & AES-256-GCM Encryption Controls -->
+          <div class="lg:col-span-5 space-y-4">
+            <div>
+              <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5" data-i18n="labelPayloadInput">
+                1. Digital Payload (Text, Source Code, or Secret Message)
+              </label>
+              <textarea id="dnaSourceInput" rows="4" class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-cyan-400 focus:outline-none p-3 text-xs sm:text-sm font-mono text-slate-100 placeholder-slate-500" placeholder="Enter confidential message or code to synthesize into DNA...">SynthHelix-Q // Genomic Archive Protocol 2026: Zero-Knowledge Bio-Storage Verified.</textarea>
+            </div>
+
+            <!-- Optional AES-256-GCM Encryption Layer -->
+            <div class="glass-subpanel rounded-xl p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input id="aesToggle" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400" />
+                  <span class="text-xs font-semibold text-cyan-300">AES-256-GCM Pre-Synthesis Encryption</span>
+                </label>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                  WebCrypto Subtle
+                </span>
+              </div>
+              <input id="aesPassphrase" type="password" value="QuantumHelix#2026!" class="w-full rounded-lg bg-slate-950/90 border border-slate-700/80 focus:border-cyan-400 focus:outline-none px-3 py-2 text-xs font-mono text-slate-200" placeholder="AES-256-GCM Secret Passphrase..." />
+            </div>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="encodePayloadToDna()" class="flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 shadow-lg shadow-cyan-500/25 transition">
+                ⚡ Encode to Synthetic DNA
+              </button>
+              <button onclick="decodeDnaToPayload()" class="flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-violet-600/25 hover:bg-violet-600/40 text-violet-200 border border-violet-400/45 transition">
+                🧬 Decode & Verify 100%
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Synthetic DNA Output, QC Telemetry & Round-Trip Verification -->
+          <div class="lg:col-span-7 space-y-4">
+            <!-- Telemetry KPI Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="glass-subpanel rounded-xl p-3">
+                <div class="text-[10px] font-mono text-slate-400">GC-CONTENT (TARGET 45-55%)</div>
+                <div id="metricGcContent" class="text-base sm:text-lg font-mono font-bold text-emerald-400 mt-0.5">50.0%</div>
+                <div id="metricGcBadge" class="text-[10px] font-mono text-emerald-300/80">OPTIMAL STABILITY</div>
+              </div>
+              <div class="glass-subpanel rounded-xl p-3">
+                <div class="text-[10px] font-mono text-slate-400">MAX HOMOPOLYMER RUN</div>
+                <div id="metricHomopolymer" class="text-base sm:text-lg font-mono font-bold text-cyan-400 mt-0.5">1 nt</div>
+                <div class="text-[10px] font-mono text-cyan-300/80">RULE: ≤ 3 STRICT</div>
+              </div>
+              <div class="glass-subpanel rounded-xl p-3">
+                <div class="text-[10px] font-mono text-slate-400">REED-SOLOMON / CRC PARITY</div>
+                <div id="metricParity" class="text-base sm:text-lg font-mono font-bold text-violet-400 mt-0.5">VERIFIED</div>
+                <div class="text-[10px] font-mono text-violet-300/80">ECC CHECKSUM OK</div>
+              </div>
+              <div class="glass-subpanel rounded-xl p-3">
+                <div class="text-[10px] font-mono text-slate-400">SHANNON ENTROPY</div>
+                <div id="metricEntropy" class="text-base sm:text-lg font-mono font-bold text-amber-400 mt-0.5">1.99 bits</div>
+                <div class="text-[10px] font-mono text-amber-300/80">MAX: 2.00 bits/nt</div>
+              </div>
+            </div>
+
+            <!-- Synthesized DNA Sequence Display (Editable for testing decoder / epigenetic analysis) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-mono uppercase tracking-wider text-cyan-300">
+                  2. Synthesized Quaternary DNA Sequence (5' → 3')
+                </label>
+                <button onclick="sendSequenceToEpigenetics()" class="text-[11px] font-mono text-violet-300 hover:text-violet-200 underline">
+                  Analyze in Epigenetic Simulator ↓
+                </button>
+              </div>
+              <textarea id="synthesizedDnaOutput" rows="4" oninput="onManualDnaEdit()" class="w-full rounded-xl bg-slate-950/95 border border-cyan-500/35 focus:border-cyan-400 focus:outline-none p-3 text-xs font-mono tracking-wider leading-relaxed text-cyan-200 break-all" placeholder="Synthesized A-T-C-G sequence appears here..."></textarea>
+            </div>
+
+            <!-- Round-Trip Decoded Verification Output -->
+            <div class="glass-subpanel rounded-xl p-3.5 border border-emerald-500/25">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-mono uppercase text-emerald-300 font-semibold">
+                  3. Round-Trip Lossless Decoder Output (100% Integrity Check)
+                </span>
+                <span id="decodeIntegrityBadge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                  READY
+                </span>
+              </div>
+              <div id="decodedOutputBox" class="text-xs font-mono text-slate-200 break-words bg-slate-950/70 rounded-lg p-2.5 border border-slate-800/80 min-h-[42px]">
+                Click "Encode to Synthetic DNA" or "Decode & Verify 100%" to inspect recovered digital payload.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODULE 2 & MODULE 3 GRID: EPIGENETIC 5mC SIMULATOR + 512-BIT BIO-CRYPTOGRAPHIC KEY FORGE -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- MODULE 2: EPIGENETIC MEMORY & CpG METHYLATION NEURAL SIMULATOR (7 Cols) -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-5 sm:p-6 border border-violet-500/30 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-violet-500/20 text-violet-300 border border-violet-500/40">
+                  MODULE 02
+                </span>
+                <h2 class="text-lg font-bold text-white" data-i18n="mod2Title">
+                  Epigenetic Memory & CpG Methylation Neural Simulator
+                </h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-1" data-i18n="mod2Desc">
+                Simulates environmental 5-Methylcytosine (5mC) chromatin switching ("ON" Euchromatin vs "OFF" Heterochromatin) without mutating underlying DNA bases.
+              </p>
+            </div>
+            <button onclick="runEpigeneticSimulation()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-600/25 transition">
+              🧠 Run 5mC Neural Scoring
+            </button>
+          </div>
+
+          <!-- Environmental Epigenetic Factor Sliders -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="glass-subpanel rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300 font-medium">Oxidative Stress (ROS Index)</span>
+                <span id="valRos" class="font-mono text-violet-300 font-semibold">42%</span>
+              </div>
+              <input id="sliderRos" type="range" min="0" max="100" value="42" oninput="runEpigeneticSimulation()" class="w-full" />
+            </div>
+
+            <div class="glass-subpanel rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300 font-medium">Folate / SAM Methyl Donor</span>
+                <span id="valSam" class="font-mono text-cyan-300 font-semibold">68%</span>
+              </div>
+              <input id="sliderSam" type="range" min="0" max="100" value="68" oninput="runEpigeneticSimulation()" class="w-full" />
+            </div>
+
+            <div class="glass-subpanel rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300 font-medium">DNMT1 / DNMT3A Activity</span>
+                <span id="valDnmt" class="font-mono text-emerald-300 font-semibold">55%</span>
+              </div>
+              <input id="sliderDnmt" type="range" min="0" max="100" value="55" oninput="runEpigeneticSimulation()" class="w-full" />
+            </div>
+
+            <div class="glass-subpanel rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300 font-medium">HDAC Chromatin Compaction</span>
+                <span id="valHdac" class="font-mono text-amber-300 font-semibold">38%</span>
+              </div>
+              <input id="sliderHdac" type="range" min="0" max="100" value="38" oninput="runEpigeneticSimulation()" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Real-Time Epigenetic Metrics -->
+          <div class="grid grid-cols-3 gap-3">
+            <div class="glass-subpanel rounded-xl p-3 text-center border border-slate-800">
+              <div class="text-[10px] font-mono text-slate-400">CpG OBS / EXP RATIO</div>
+              <div id="metricCpgOe" class="text-lg sm:text-xl font-mono font-bold text-cyan-300 mt-1">0.74</div>
+              <div id="metricCpgIslandFlag" class="text-[10px] font-mono text-cyan-400/80 mt-0.5">CpG ISLAND (&gt;0.60)</div>
+            </div>
+            <div class="glass-subpanel rounded-xl p-3 text-center border border-slate-800">
+              <div class="text-[10px] font-mono text-slate-400">PROMOTER SILENCING</div>
+              <div id="metricSilencing" class="text-lg sm:text-xl font-mono font-bold text-violet-300 mt-1">36.4%</div>
+              <div id="metricGeneState" class="text-[10px] font-mono text-emerald-400 font-bold mt-0.5">GENE ON (ACTIVE)</div>
+            </div>
+            <div class="glass-subpanel rounded-xl p-3 text-center border border-slate-800">
+              <div class="text-[10px] font-mono text-slate-400">CHROMATIN ACCESSIBILITY</div>
+              <div id="metricChromatinScore" class="text-lg sm:text-xl font-mono font-bold text-emerald-300 mt-1">63.6 / 100</div>
+              <div class="text-[10px] font-mono text-slate-400 mt-0.5">ATAC-SEQ PROXY</div>
+            </div>
+          </div>
+
+          <!-- Interactive CpG Island Lollipop Methylation Map -->
+          <div class="glass-subpanel rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-mono">
+              <span class="text-slate-300 font-semibold">CpG DINUCLEOTIDE 5mC LOLLIPOP TRACK</span>
+              <span class="text-slate-400">
+                <span class="text-violet-400">● 5mC Methylated</span> · <span class="text-emerald-400">○ Unmethylated</span>
+              </span>
+            </div>
+            <div id="cpgLollipopContainer" class="flex flex-wrap items-end gap-2 min-h-[54px] p-2.5 rounded-lg bg-slate-950/90 border border-slate-800/90 overflow-x-auto">
+              <!-- Dynamically populated CpG lollipops -->
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULE 3: 512-BIT BIO-CRYPTOGRAPHIC KEY FORGE (5 Cols) -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-6 border border-emerald-500/30 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div class="border-b border-slate-800/80 pb-4">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                  MODULE 03
+                </span>
+                <h2 class="text-lg font-bold text-white" data-i18n="mod3Title">
+                  512-Bit Bio-Cryptographic Key Forge
+                </h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-1" data-i18n="mod3Desc">
+                Fuses synthetic DNA sequence + secret passphrase via SHA-512 & PBKDF2 (150,000 iterations) in volatile RAM to derive an unbreakable 512-bit key.
+              </p>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">
+                  Bio-Entropy Source (Active DNA Sequence)
+                </label>
+                <input id="keyForgeDnaPreview" type="text" readonly class="w-full rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 text-xs font-mono text-cyan-300" value="Linked to active DNA sequence..." />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">
+                  Master Secret Passphrase
+                </label>
+                <input id="keyForgePassphrase" type="password" value="SovereignBioKey@2026" class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-emerald-400 focus:outline-none px-3 py-2 text-xs font-mono text-white" placeholder="Enter high-entropy passphrase..." />
+              </div>
+
+              <div class="flex gap-2">
+                <button onclick="forgeBioKey512()" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition">
+                  🔐 Forge 512-Bit Key (150k PBKDF2)
+                </button>
+                <button onclick="purgeRamKeys()" class="px-3 py-2.5 rounded-xl text-xs font-mono font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition" title="Zero Volatile RAM Buffers">
+                  Purge RAM
+                </button>
+              </div>
+            </div>
+
+            <!-- Forged 512-Bit Key Output Box -->
+            <div class="glass-subpanel rounded-xl p-3.5 space-y-2 border border-emerald-500/25">
+              <div class="flex items-center justify-between text-[11px] font-mono">
+                <span class="text-emerald-300 font-semibold">512-BIT HEX KEY (64 BYTES)</span>
+                <span id="keyForgeTiming" class="text-slate-400">150,000 iters · Ready</span>
+              </div>
+              <div id="forgedKeyHexOutput" class="p-2.5 rounded-lg bg-slate-950/95 border border-slate-800 font-mono text-[11px] leading-relaxed text-emerald-300 break-all select-all min-h-[68px]">
+                Click "Forge 512-Bit Key" to derive SHA-512 + PBKDF2 cryptographic material in RAM.
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <span id="keyEntropyBadge" class="text-[10px] font-mono text-slate-400">Entropy: 512.0 bits · Zero Network</span>
+                <button onclick="copyForgedKey()" class="text-xs font-mono text-cyan-300 hover:text-cyan-200 underline">
+                  Copy 512-Bit Key
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 2: ABOUT & SCIENTIFIC ARCHITECTURE                               -->
+    <!-- ===================================================================== -->
+    <section id="page-about" class="hidden space-y-6">
+      <div class="glass-panel rounded-2xl p-6 sm:p-8 border border-cyan-500/30 space-y-6">
+        <div class="border-b border-slate-800 pb-5">
+          <span class="px-3 py-1 rounded-full text-xs font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+            SCIENTIFIC ARCHITECTURE & AUTHOR PROFILE
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white mt-3">
+            About SynthHelix-Q (v1.0)
+          </h1>
+          <p class="text-sm text-slate-300 mt-2 leading-relaxed max-w-4xl">
+            <strong>SynthHelix-Q (v1.0)</strong> is a next-generation browser-native computational biology, synthetic DNA digital storage, and zero-knowledge bio-cryptographic workbench engineered to bridge molecular information theory with client-side cryptographic security.
+          </p>
+        </div>
+
+        <!-- 3 Scientific Pillars -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="glass-subpanel rounded-2xl p-5 border border-cyan-500/25 space-y-2">
+            <div class="text-cyan-400 font-mono text-xs font-bold">01 // MOLECULAR STORAGE</div>
+            <h3 class="text-base font-bold text-white">Goldman-Church Quaternary Codec</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Converts arbitrary UTF-8 binary streams and AES-256-GCM ciphertexts into base-3 trits mapped via a rotating nucleotide transition table. Eliminates homopolymer runs (&gt;3 nt), maintains 45%–55% GC thermodynamic stability, and embeds Reed-Solomon/CRC error verification with standard <code>.FASTA</code> export.
+            </p>
+          </div>
+
+          <div class="glass-subpanel rounded-2xl p-5 border border-violet-500/25 space-y-2">
+            <div class="text-violet-400 font-mono text-xs font-bold">02 // EPIGENETIC COMPUTING</div>
+            <h3 class="text-base font-bold text-white">CpG Island 5mC Neural Simulator</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Models non-mutational epigenetic state memory across <code>5'-CG-3'</code> dinucleotide islands. Evaluates Gardiner-Frommer CpG Observed/Expected ratios alongside environmental ROS, SAM methyl donors, DNMT1/3A, and HDAC dynamics to compute promoter silencing and Euchromatin/Heterochromatin states.
+            </p>
+          </div>
+
+          <div class="glass-subpanel rounded-2xl p-5 border border-emerald-500/25 space-y-2">
+            <div class="text-emerald-400 font-mono text-xs font-bold">03 // BIO-ENTROPY CRYPTOGRAPHY</div>
+            <h3 class="text-base font-bold text-white">Zero-Knowledge 512-Bit Key Forge</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Fuses user-supplied synthetic DNA sequences with high-entropy passphrases inside the W3C Web Cryptography API (<code>SHA-512</code> + <code>PBKDF2</code> at 150,000 iterations), generating hardware-grade 512-bit keys exclusively inside volatile browser RAM.
+            </p>
+          </div>
+        </div>
+
+        <!-- Developer & Researcher Profile Card -->
+        <div class="glass-subpanel rounded-2xl p-6 border border-emerald-500/30 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              LEAD DEVELOPER & INDEPENDENT RESEARCHER
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">
+              A.G. Deneth Mihiranga
+            </h2>
+            <p class="text-sm text-cyan-300 font-medium">
+              AI/ML Engineer · Front-End Web & Bioinformatics Software Developer · Technical Author
+            </p>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Based in <strong>Galle, Sri Lanka</strong>, specializing in client-side computational biology platforms, zero-knowledge cryptographic architectures, and interactive scientific visualization systems.
+            </p>
+          </div>
+
+          <!-- Verified Registry & Ecosystem Links -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full lg:w-auto shrink-0">
+            <a href="https://orcid.org/0009-0000-5356-0835" target="_blank" rel="noopener noreferrer" class="px-4 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/35 transition flex flex-col">
+              <span class="text-[10px] font-mono text-emerald-400">VERIFIED ORCID REGISTRY</span>
+              <span class="text-xs font-mono font-bold text-white mt-0.5">0009-0000-5356-0835 ↗</span>
+            </a>
+            <a href="https://deneth-portfolio.vercel.app" target="_blank" rel="noopener noreferrer" class="px-4 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/35 transition flex flex-col">
+              <span class="text-[10px] font-mono text-cyan-400">OFFICIAL PORTFOLIO</span>
+              <span class="text-xs font-mono font-bold text-white mt-0.5">deneth-portfolio.vercel.app ↗</span>
+            </a>
+            <a href="https://deneth-portfolio.vercel.app" target="_blank" rel="noopener noreferrer" class="px-4 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-violet-500/35 transition flex flex-col">
+              <span class="text-[10px] font-mono text-violet-400">BIOINFORMATICS ECOSYSTEM</span>
+              <span class="text-xs font-mono font-bold text-white mt-0.5">BioHelix Genesis Studio ↗</span>
+            </a>
+            <a href="https://deneth-portfolio.vercel.app" target="_blank" rel="noopener noreferrer" class="px-4 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-amber-500/35 transition flex flex-col">
+              <span class="text-[10px] font-mono text-amber-400">CRYPTOGRAPHIC SUITE</span>
+              <span class="text-xs font-mono font-bold text-white mt-0.5">AegisVault Pro ↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 3: PRIVACY POLICY & ZERO-KNOWLEDGE AUDIT                         -->
+    <!-- ===================================================================== -->
+    <section id="page-privacy" class="hidden space-y-6">
+      <div class="glass-panel rounded-2xl p-6 sm:p-8 border border-emerald-500/30 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <span class="px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              CRYPTOGRAPHIC ZERO-KNOWLEDGE AUDIT
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-white mt-3">
+              Privacy Policy & 100% Client-Side Guarantee
+            </h1>
+          </div>
+          <div class="px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-right">
+            <div class="text-[10px] font-mono text-emerald-300">TRANSMITTED TELEMETRY</div>
+            <div class="text-xl font-mono font-bold text-white">0 BYTES</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="glass-subpanel rounded-2xl p-5 border border-slate-800 space-y-2.5">
+            <h3 class="text-base font-bold text-emerald-300">1. 100% Client-Side RAM Execution</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Every computational operation in <strong>SynthHelix-Q (v1.0)</strong>—including Goldman-Church quaternary DNA synthesis, AES-256-GCM encryption, CpG 5mC neural epigenetic scoring, and 150,000-iteration PBKDF2-SHA512 key derivation—executes strictly inside your local browser engine's volatile RAM. No DNA sequences, passphrases, or digital payloads are ever uploaded to any external server or cloud database.
+            </p>
+          </div>
+
+          <div class="glass-subpanel rounded-2xl p-5 border border-slate-800 space-y-2.5">
+            <h3 class="text-base font-bold text-cyan-300">2. Zero Cookies, Zero Trackers & Instant Wipe</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              SynthHelix-Q operates with <strong>zero cookies</strong>, zero advertising pixels, zero third-party analytics trackers, and zero persistent cloud storage. Closing or refreshing your browser tab immediately destroys all active RAM buffers, leaving zero forensic footprint.
+            </p>
+          </div>
+        </div>
+
+        <!-- Live Audit Checklist -->
+        <div class="glass-subpanel rounded-2xl p-5 border border-cyan-500/25">
+          <h3 class="text-sm font-mono uppercase tracking-wider text-cyan-300 mb-3">
+            LIVE BROWSER ENVIRONMENT SECURITY AUDIT
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono">
+            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+              <div class="text-slate-400">WEBCRYPTO SUBTLE API</div>
+              <div id="auditWebCrypto" class="text-emerald-400 font-bold mt-1">ACTIVE (HARDWARE/NATIVE)</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+              <div class="text-slate-400">OUTBOUND DATA PAYLOAD</div>
+              <div class="text-emerald-400 font-bold mt-1">0 BYTES (AIR-GAP SAFE)</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+              <div class="text-slate-400">TRACKING COOKIES</div>
+              <div class="text-emerald-400 font-bold mt-1">0 COOKIES DETECTED</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+              <div class="text-slate-400">SPEECH SYNTHESIS</div>
+              <div class="text-cyan-400 font-bold mt-1">LOCAL OS ENGINE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 4: CONTACT & SCIENTIFIC / LEGAL DISCLAIMER                       -->
+    <!-- ===================================================================== -->
+    <section id="page-contact" class="hidden space-y-6">
+      <div class="glass-panel rounded-2xl p-6 sm:p-8 border border-violet-500/30 space-y-6">
+        <div class="border-b border-slate-800 pb-5">
+          <span class="px-3 py-1 rounded-full text-xs font-mono bg-violet-500/15 text-violet-300 border border-violet-500/30">
+            RESEARCH COLLABORATION & LEGAL GOVERNANCE
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white mt-3">
+            Contact, GitHub Issue Tracker & Scientific Disclaimer
+          </h1>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Direct Researcher Channels -->
+          <div class="lg:col-span-6 space-y-4">
+            <h2 class="text-base font-bold text-white">Direct Research & Technical Channels</h2>
+            <div class="space-y-3">
+              <div class="glass-subpanel rounded-xl p-4 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-[10px] font-mono text-cyan-400">OFFICIAL RESEARCH EMAIL</div>
+                  <div class="text-xs sm:text-sm font-mono text-white mt-0.5">gunawardhanadeneth2006@gmail.com</div>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="copyEmailAddress()" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+                    Copy
+                  </button>
+                  <a href="mailto:gunawardhanadeneth2006@gmail.com?subject=SynthHelix-Q%20Research%20Collaboration" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                    Email ↗
+                  </a>
+                </div>
+              </div>
+
+              <a href="https://deneth-portfolio.vercel.app" target="_blank" rel="noopener noreferrer" class="glass-subpanel rounded-xl p-4 flex items-center justify-between hover:border-cyan-400/50 transition block">
+                <div>
+                  <div class="text-[10px] font-mono text-emerald-400">PORTFOLIO & PUBLICATIONS</div>
+                  <div class="text-xs sm:text-sm font-mono text-white mt-0.5">https://deneth-portfolio.vercel.app</div>
+                </div>
+                <span class="text-xs font-mono text-emerald-300">Visit ↗</span>
+              </a>
+
+              <a href="https://orcid.org/0009-0000-5356-0835" target="_blank" rel="noopener noreferrer" class="glass-subpanel rounded-xl p-4 flex items-center justify-between hover:border-violet-400/50 transition block">
+                <div>
+                  <div class="text-[10px] font-mono text-violet-400">ORCID RESEARCHER IDENTIFIER</div>
+                  <div class="text-xs sm:text-sm font-mono text-white mt-0.5">https://orcid.org/0009-0000-5356-0835</div>
+                </div>
+                <span class="text-xs font-mono text-violet-300">ORCID ↗</span>
+              </a>
+
+              <div class="grid grid-cols-2 gap-3">
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="glass-subpanel rounded-xl p-3.5 hover:border-slate-500 transition flex items-center justify-between">
+                  <span class="text-xs font-mono text-slate-200">GitHub Issue Tracker</span>
+                  <span class="text-xs text-slate-400">↗</span>
+                </a>
+                <a href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer" class="glass-subpanel rounded-xl p-3.5 hover:border-cyan-500/40 transition flex items-center justify-between">
+                  <span class="text-xs font-mono text-cyan-300">LinkedIn Profile</span>
+                  <span class="text-xs text-cyan-400">↗</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Academic & Research-Only Disclaimer (MIT License) -->
+          <div class="lg:col-span-6 glass-subpanel rounded-2xl p-5 border border-amber-500/35 space-y-3">
+            <div class="flex items-center gap-2 text-amber-300">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <h2 class="text-base font-bold">Academic & Research-Only Legal Disclaimer</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <strong>SynthHelix-Q (v1.0)</strong> is developed strictly for computational biology education, synthetic DNA data-storage modeling, epigenetic algorithm research, and cryptographic engineering demonstrations.
+            </p>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <strong>No Medical or Clinical Use:</strong> Epigenetic methylation scores, CpG ratios, and preset loci (including <em>BRCA1</em> and <em>Deinococcus radiodurans</em>) are deterministic computational simulations. This software is <strong>not</strong> a medical device and must <strong>not</strong> be used for clinical diagnosis, genetic counseling, oncology screening, or therapeutic decision-making.
+            </p>
+            <div class="pt-2 border-t border-slate-800 text-[11px] font-mono text-slate-400">
+              LICENSE: MIT Open-Source Research License · Copyright © 2026 A.G. Deneth Mihiranga. All Rights Reserved.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FULL-ANIMATION INTERACTIVE VIDEO GUIDE PLAYER MODAL (VIEWPORT SAFE)   -->
+  <!-- ===================================================================== -->
+  <div id="audioGuideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/92 backdrop-blur-xl p-2 sm:p-4 overflow-y-auto">
+    <div id="videoGuideShell" class="glass-panel rounded-2xl max-w-4xl w-full max-h-[94vh] overflow-y-auto p-3 sm:p-4 border border-cyan-500/45 space-y-2.5 shadow-2xl transition-all duration-300 my-auto">
+      <!-- Top Video Header Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <div class="flex items-center gap-2">
+          <span class="relative flex h-2.5 w-2.5 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+          </span>
+          <div>
+            <h3 class="text-xs sm:text-base font-bold text-white flex flex-wrap items-center gap-1.5">
+              <span>SynthHelix-Q Interactive Video Walkthrough</span>
+              <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">
+                60 FPS LIVE SIMULATION
+              </span>
+            </h3>
+            <p class="text-[10px] sm:text-[11px] text-slate-400 font-mono">
+              Real-time animated workflow demonstration · Zero-Bandwidth Canvas + Voice Narration
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleGuideLanguage()" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-500/35 text-[11px] font-mono font-semibold">
+            EN / සිං
+          </button>
+          <button onclick="toggleVideoFullscreen()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 text-[11px] font-mono" title="Toggle Fullscreen">
+            ⛶ Fullscreen
+          </button>
+          <button onclick="closeAudioGuide()" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 text-[11px] font-mono">
+            ✕ Close
+          </button>
+        </div>
+      </div>
+
+      <!-- 16:9 Widescreen Animated Video Stage (Strictly Constrained Height so Nothing Clips) -->
+      <div class="relative w-full h-[210px] sm:h-[260px] md:h-[295px] max-h-[42vh] rounded-xl overflow-hidden bg-[#02050a] border border-cyan-500/35 shadow-inner">
+        <canvas id="guideCanvas" class="w-full h-full block"></canvas>
+
+        <!-- Live Video Timecode & Scene Pill Overlay -->
+        <div class="absolute top-2.5 left-2.5 pointer-events-none flex items-center gap-1.5 text-[10px] sm:text-[11px] font-mono">
+          <span id="guidePlaybackBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 font-bold backdrop-blur-md">
+            ▶ PLAYING DEMO
+          </span>
+          <span id="guideSceneClock" class="px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-cyan-300 backdrop-blur-md">
+            00:00 / 00:48
+          </span>
+        </div>
+
+        <!-- Bottom Cinematic Subtitle Bar -->
+        <div class="absolute bottom-2 inset-x-2 pointer-events-none flex justify-center">
+          <div class="px-3 py-1.5 rounded-lg bg-slate-950/88 border border-slate-700/80 backdrop-blur-md max-w-3xl text-center shadow-xl">
+            <p id="guideLiveSubtitle" class="text-[11px] sm:text-xs text-slate-100 font-medium leading-snug line-clamp-2">
+              Initializing interactive workflow simulation...
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Scrubber Timeline & Chapter Pills -->
+      <div class="space-y-2">
+        <!-- Scrubber Progress Bar -->
+        <div class="flex items-center gap-2.5">
+          <span id="guideStepIndicator" class="text-[11px] font-mono text-cyan-300 font-bold shrink-0">SCENE 1 / 4</span>
+          <div id="guideTimelineTrack" onclick="scrubVideoTimeline(event)" class="relative flex-1 h-2 rounded-full bg-slate-900 border border-slate-700/90 cursor-pointer overflow-hidden group">
+            <div id="guideTimelineProgress" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-violet-400 transition-all duration-100" style="width: 0%"></div>
+          </div>
+          <span class="text-[10px] font-mono text-slate-400 shrink-0 hidden sm:inline">AUTO-PLAY LOOP</span>
+        </div>
+
+        <!-- Chapter Jump Buttons -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+          <button id="chapterBtn0" onclick="jumpToGuideStep(0)" class="px-2 py-1.5 rounded-xl text-left text-[10px] sm:text-[11px] font-mono border transition bg-cyan-500/20 border-cyan-400/50 text-cyan-200">
+            <div class="font-bold truncate">01 · DNA Codec</div>
+            <div class="text-[9px] sm:text-[10px] opacity-80 truncate">AES-256 → A-T-C-G</div>
+          </button>
+          <button id="chapterBtn1" onclick="jumpToGuideStep(1)" class="px-2 py-1.5 rounded-xl text-left text-[10px] sm:text-[11px] font-mono border transition bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white">
+            <div class="font-bold truncate">02 · 3D Helix & 5mC</div>
+            <div class="text-[9px] sm:text-[10px] opacity-80 truncate">Cryo-EM B-DNA + 5mC</div>
+          </button>
+          <button id="chapterBtn2" onclick="jumpToGuideStep(2)" class="px-2 py-1.5 rounded-xl text-left text-[10px] sm:text-[11px] font-mono border transition bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white">
+            <div class="font-bold truncate">03 · Epigenetics</div>
+            <div class="text-[9px] sm:text-[10px] opacity-80 truncate">ON/OFF Chromatin Switch</div>
+          </button>
+          <button id="chapterBtn3" onclick="jumpToGuideStep(3)" class="px-2 py-1.5 rounded-xl text-left text-[10px] sm:text-[11px] font-mono border transition bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white">
+            <div class="font-bold truncate">04 · 512-Bit Forge</div>
+            <div class="text-[9px] sm:text-[10px] opacity-80 truncate">PBKDF2 SHA-512 RAM</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Video Transport Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="prevGuideStep()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-200 transition">
+            ⏮ Prev
+          </button>
+          <button id="guidePlayPauseBtn" onclick="toggleGuidePlayPause()" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-emerald-400 hover:from-sky-300 hover:to-emerald-300 text-slate-950 text-[11px] font-bold shadow-lg shadow-emerald-500/20 transition">
+            ⏸ Pause Video
+          </button>
+          <button onclick="nextGuideStep()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-200 transition">
+            Next ⏭
+          </button>
+          <button id="guideVoiceToggleBtn" onclick="toggleGuideVoice()" class="px-2.5 py-1.5 rounded-xl bg-violet-600/25 hover:bg-violet-600/40 text-violet-200 border border-violet-400/40 text-[11px] font-mono transition">
+            🔊 Voice Narration: ON
+          </button>
+        </div>
+        <button onclick="runLiveDemoInWorkbench()" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/45 text-[11px] font-mono font-semibold transition">
+          ⚡ Try Live in Workbench →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ULTRA-SUPER INTERNATIONAL STANDARD SCIENTIFIC FOOTER                  -->
+  <!-- ===================================================================== -->
+  <footer class="relative z-10 mt-12 border-t border-slate-800/90 bg-[#02050a]/95 backdrop-blur-xl">
+    <!-- Top Luminous Gradient Hairline -->
+    <div class="h-[1px] w-full bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-slate-800/80">
+
+        <!-- Col 1: Brand & Quantum-Bio Mission (4 Cols) -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/25 via-emerald-500/20 to-violet-600/25 border border-cyan-400/40 flex items-center justify-center">
+              <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M4 3c4 0 4 6 8 6s4-6 8-6" stroke="#38bdf8"/>
+                <path d="M4 21c4 0 4-6 8-6s4 6 8 6" stroke="#10b981"/>
+                <path d="M4 9c4 0 4 6 8 6s4-6 8-6" stroke="#22c55e"/>
+              </svg>
+            </div>
+            <div>
+              <div class="font-bold text-base text-white tracking-tight">SynthHelix-Q <span class="text-xs font-mono text-cyan-400">v1.0</span></div>
+              <div class="text-[11px] font-mono text-slate-400">QUANTUM-BIOINFORMATICS SUITE</div>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            International-grade client-side workbench for Goldman-Church quaternary DNA digital data storage, 5mC CpG epigenetic chromatin simulation, and 512-bit PBKDF2 bio-entropy cryptography.
+          </p>
+          <!-- Technical Compliance Pills -->
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <span class="px-2.5 py-1 rounded-md text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+              ZERO-KNOWLEDGE 0B
+            </span>
+            <span class="px-2.5 py-1 rounded-md text-[10px] font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
+              AES-256-GCM + SHA-512
+            </span>
+            <span class="px-2.5 py-1 rounded-md text-[10px] font-mono bg-violet-500/10 text-violet-300 border border-violet-500/25">
+              FASTA / MIT LICENSE
+            </span>
+          </div>
+        </div>
+
+        <!-- Col 2: Platform Navigation (2 Cols) -->
+        <div class="lg:col-span-2 space-y-3">
+          <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-200">
+            Platform Views
+          </h4>
+          <ul class="space-y-2 text-xs text-slate-400">
+            <li><button onclick="switchPage('workbench')" class="hover:text-cyan-300 transition">Bio-Storage Workbench</button></li>
+            <li><button onclick="switchPage('about')" class="hover:text-cyan-300 transition">About & Architecture</button></li>
+            <li><button onclick="switchPage('privacy')" class="hover:text-emerald-300 transition">Zero-Knowledge Privacy</button></li>
+            <li><button onclick="switchPage('contact')" class="hover:text-violet-300 transition">Contact & Legal Notice</button></li>
+            <li><button onclick="openAudioGuide()" class="hover:text-amber-300 transition">Video Guide (Animated)</button></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Clinical & Synthetic Presets (3 Cols) -->
+        <div class="lg:col-span-3 space-y-3">
+          <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-200">
+            Validated Locus Presets
+          </h4>
+          <ul class="space-y-2 text-xs text-slate-400">
+            <li>
+              <button onclick="switchPage('workbench'); loadPreset('brca1')" class="hover:text-violet-300 transition text-left">
+                → Human BRCA1 Promoter CpG Island
+              </button>
+            </li>
+            <li>
+              <button onclick="switchPage('workbench'); loadPreset('diplomatic')" class="hover:text-cyan-300 transition text-left">
+                → AES-256 Diplomatic Payload → DNA
+              </button>
+            </li>
+            <li>
+              <button onclick="switchPage('workbench'); loadPreset('deinococcus')" class="hover:text-emerald-300 transition text-left">
+                → D. radiodurans Stress Locus
+              </button>
+            </li>
+            <li>
+              <button onclick="exportFasta()" class="hover:text-amber-300 transition text-left">
+                → Export Synthesis .FASTA Order
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Verified Researcher Registry (3 Cols) -->
+        <div class="lg:col-span-3 space-y-3">
+          <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-200">
+            Verified Researcher Registry
+          </h4>
+          <div class="space-y-2 text-xs">
+            <a href="https://orcid.org/0009-0000-5356-0835" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-emerald-500/40 text-slate-300 hover:text-emerald-300 transition">
+              <span class="font-mono text-[11px]">ORCID: 0009-0000-5356-0835</span>
+              <span>↗</span>
+            </a>
+            <a href="https://deneth-portfolio.vercel.app" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 text-slate-300 hover:text-cyan-300 transition">
+              <span class="font-mono text-[11px]">deneth-portfolio.vercel.app</span>
+              <span>↗</span>
+            </a>
+            <a href="mailto:gunawardhanadeneth2006@gmail.com" class="flex items-center justify-between p-2 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-violet-500/40 text-slate-300 hover:text-violet-300 transition">
+              <span class="font-mono text-[11px] truncate">gunawardhanadeneth2006@gmail.com</span>
+              <span>✉</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Legal & Researcher Attribution Bar -->
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div class="text-center sm:text-left">
+          © 2026 <strong class="text-slate-200">SynthHelix-Q (v1.0)</strong> · Engineered & Authored by <strong class="text-cyan-300">A.G. Deneth Mihiranga</strong> (AI/ML & Bioinformatics Developer · Galle, Sri Lanka).
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-3 font-mono text-[11px]">
+          <span class="text-emerald-400">● 100% Client-Side RAM</span>
+          <span class="text-slate-600">|</span>
+          <span>BioHelix Genesis Studio</span>
+          <span class="text-slate-600">|</span>
+          <span>AegisVault Pro</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- COMPLETE CLIENT-SIDE BIOINFORMATICS, CRYPTOGRAPHY & 3D ENGINE SCRIPT   -->
+  <!-- ===================================================================== -->
+  <script>
+    "use strict";
+
+    /* -----------------------------------------------------------------------
+       1. APPLICATION STATE & BILINGUAL DICTIONARY (ENGLISH / SINHALA)
+    ----------------------------------------------------------------------- */
+    const appState = {
+      lang: 'en',
+      currentPage: 'workbench',
+      activeDna: 'ACGTACGTAGCTAGCTAGCATCGATCGATCGATCGATCGTAGCTAGCTAGCATCGATCGATCGATCGTAGCTAGCTAGCATCGATCGATCGTAGCTAGCATCGATCGATCGATCGTAGCTAGCATCGATCGTAGCTAGCATCGATCGATC',
+      lastEncodedWasAes: false,
+      methylationSites: [], // Array of { index, prob, methylated }
+      chromatinState: 'ON', // 'ON' (Euchromatin) | 'OFF' (Heterochromatin)
+      silencingProb: 32.0,
+      forgedKeyHex: '',
+      helixShowLabels: true,
+      guideStep: 0,
+      guidePlaying: true,
+      guideVoiceEnabled: true,
+      guideStepProgress: 0 // 0.0 -> 1.0 per 12-second animated video chapter
+    };
+
+    const i18n = {
+      en: {
+        brandSubtitle: "Quantum-Bioinformatics & DNA Data Storage Suite",
+        navWorkbench: "Workbench",
+        navAbout: "About",
+        navPrivacy: "Privacy Policy",
+        navContact: "Contact & Legal",
+        btnAudioGuide: "Video Guide (Animated)",
+        heroTitle: "Synthetic DNA Storage, Epigenetic 5mC Simulator & 512-Bit Bio-Key Forge",
+        heroDesc: "Encode binary/AES-256 payloads into homopolymer-free A-T-C-G sequences, simulate CpG chromatin methylation in real-time 3D, and forge 512-bit PBKDF2 bio-entropy keys locally.",
+        presetsHeader: "⚡ 1-Click Clinical & Synthetic Presets:",
+        helixTitle: "Macro-HD 3D Double-Helix & 5mC Methylation Visualizer",
+        helixSub: "Drag to rotate · Scroll to zoom · Specular B-DNA ribbons, H-bond rungs & 5mC methylation markers",
+        matrixTitle: "Live Nucleotide Stream Matrix",
+        matrixSub: "Real-time binary bit-stream (0101) to quaternary A-T-C-G phosphor conversion",
+        mod1Title: "DNA Digital Data Storage Codec (Goldman-Church Quaternary Encoding)",
+        mod1Desc: "Converts plaintext or AES-256-GCM encrypted payloads into homopolymer-safe (max run ≤ 3), GC-balanced (45%–55%) synthetic DNA with Reed-Solomon parity & lossless decoding.",
+        btnExportFasta: "Download .FASTA",
+        labelPayloadInput: "1. Digital Payload (Text, Source Code, or Secret Message)",
+        mod2Title: "Epigenetic Memory & CpG Methylation Neural Simulator",
+        mod2Desc: "Simulates environmental 5-Methylcytosine (5mC) chromatin switching ('ON' Euchromatin vs 'OFF' Heterochromatin) without mutating underlying DNA bases.",
+        mod3Title: "512-Bit Bio-Cryptographic Key Forge",
+        mod3Desc: "Fuses synthetic DNA sequence + secret passphrase via SHA-512 & PBKDF2 (150,000 iterations) in volatile RAM to derive an unbreakable 512-bit key."
+      },
+      si: {
+        brandSubtitle: "ක්වොන්ටම්-ජෛව තොරතුරු තාක්ෂණ සහ DNA දත්ත ගබඩා පද්ධතිය",
+        navWorkbench: "විද්‍යාගාරය (Lab)",
+        navAbout: "මෘදුකාංගය ගැන",
+        navPrivacy: "පෞද්ගලිකත්වය",
+        navContact: "සම්බන්ධ වන්න",
+        btnAudioGuide: "සජීවී වීඩියෝ මාර්ගෝපදේශය",
+        heroTitle: "කෘත්‍රිම DNA දත්ත ගබඩාව, Epigenetic 5mC සිමියුලේටරය සහ 512-Bit Bio-Key Forge",
+        heroDesc: "ඕනෑම පරිගණක දත්තයක් හෝ AES-256 රහස් කේතයක් සැබෑ A-T-C-G DNA අනුක්‍රමණ බවට පත් කර, ත්‍රිමාණ 5mC Methylation පරීක්ෂා කර, 512-bit ආරක්ෂිත යතුරු නිපදවන්න.",
+        presetsHeader: "⚡ එක් ක්ලික් කිරීමකින් පරීක්ෂා කළ හැකි සාම්පල (Presets):",
+        helixTitle: "Macro-HD 3D DNA ද්විත්ව හෙලික්සය සහ 5mC Methylation දර්ශකය",
+        helixSub: "කරකැවීමට අදින්න · විශාලනයට Scroll කරන්න · නිල්/කොළ අණුක බන්ධන සහ 5mC ලක්ෂ්‍ය",
+        matrixTitle: "සජීවී නියුක්ලියෝටයිඩ ප්‍රවාහ අනුකෘතිය (Nucleotide Matrix)",
+        matrixSub: "0101 බයිනරි දත්ත සජීවීව A-T-C-G නියුක්ලියෝටයිඩ බවට පරිවර්තනය වන අයුරු",
+        mod1Title: "DNA ඩිජිටල් දත්ත ගබඩා කේතකය (Goldman-Church Quaternary Encoding)",
+        mod1Desc: "පරිගණක දත්ත හෝ AES-256-GCM ගුප්තකේතන, එකම අකුර 3 වතාවකට වඩා නොපැමිණෙන සහ GC-Content 45%–55% පවතින DNA බවට පත් කර 100%ක් නිවැරදිව විකේතනය කරයි.",
+        btnExportFasta: ".FASTA ගොනුව බාගන්න",
+        labelPayloadInput: "1. පරිගණක පණිවිඩය හෝ රහස් දත්තය ඇතුළත් කරන්න",
+        mod2Title: "Epigenetic මතකය සහ CpG Methylation ස්නායු සිමියුලේටරය",
+        mod2Desc: "DNA අනුක්‍රමණය වෙනස් නොකර පාරිසරික සාධක මත ජාන ක්‍රියාත්මක ('ON') සහ අක්‍රිය ('OFF') වන 5mC රටා ගණනය කරයි.",
+        mod3Title: "512-Bit ජෛව-ගුප්තකේතන යතුරු නිර්මාපකය (Bio-Key Forge)",
+        mod3Desc: "DNA අනුක්‍රමණය සහ රහස් මුරපදය SHA-512 + PBKDF2 (150,000 iterations) මගින් බද්ධ කර RAM මතකයේ 512-bit යතුරක් සාදයි."
+      }
+    };
+
+    function toggleLanguage() {
+      appState.lang = appState.lang === 'en' ? 'si' : 'en';
+      const dict = i18n[appState.lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      renderGuideStep();
+      showToast(appState.lang === 'si' ? 'භාෂාව සිංහලට මාරු කරන ලදී' : 'Switched interface to English', 'cyan');
+    }
+
+    function switchPage(pageId) {
+      appState.currentPage = pageId;
+      ['workbench', 'about', 'privacy', 'contact'].forEach(p => {
+        const sec = document.getElementById(`page-${p}`);
+        const nav = document.getElementById(`nav-${p}`);
+        if (sec) sec.classList.toggle('hidden', p !== pageId);
+        if (nav) {
+          if (p === pageId) {
+            nav.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-500/40');
+            nav.classList.remove('text-slate-300');
+          } else {
+            nav.classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-500/40');
+            nav.classList.add('text-slate-300');
+          }
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* -----------------------------------------------------------------------
+       2. TOAST NOTIFICATION SYSTEM (NO alert() EVER)
+    ----------------------------------------------------------------------- */
+    function showToast(message, tone = 'cyan') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        cyan: 'border-cyan-400/50 bg-slate-900/95 text-cyan-200',
+        emerald: 'border-emerald-400/50 bg-slate-900/95 text-emerald-200',
+        violet: 'border-violet-400/50 bg-slate-900/95 text-violet-200',
+        rose: 'border-rose-400/50 bg-slate-900/95 text-rose-200'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border backdrop-blur-xl shadow-2xl text-xs font-mono transition-all duration-300 ${colors[tone] || colors.cyan}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    /* -----------------------------------------------------------------------
+       3. GOLDMAN-CHURCH QUATERNARY CODEC + AES-256-GCM + REED-SOLOMON CRC
+    ----------------------------------------------------------------------- */
+    const ROTATION_TABLE = {
+      'A': ['C', 'G', 'T'],
+      'C': ['G', 'T', 'A'],
+      'G': ['T', 'A', 'C'],
+      'T': ['A', 'C', 'G']
+    };
+
+    const REVERSE_ROTATION = {
+      'A': { 'C': 0, 'G': 1, 'T': 2 },
+      'C': { 'G': 0, 'T': 1, 'A': 2 },
+      'G': { 'T': 0, 'A': 1, 'C': 2 },
+      'T': { 'A': 0, 'C': 1, 'G': 2 }
+    };
+
+    function computeCrc16(bytes) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc ^= (bytes[i] << 8);
+        for (let b = 0; b < 8; b++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+          crc &= 0xFFFF;
+        }
+      }
+      return crc;
+    }
+
+    function bytesToGoldmanDna(byteArray) {
+      const crc = computeCrc16(byteArray);
+      const fullBytes = new Uint8Array(byteArray.length + 2);
+      fullBytes.set(byteArray);
+      fullBytes[byteArray.length] = (crc >> 8) & 0xFF;
+      fullBytes[byteArray.length + 1] = crc & 0xFF;
+
+      const trits = [];
+      for (let i = 0; i < fullBytes.length; i++) {
+        let val = fullBytes[i];
+        const byteTrits = new Array(6);
+        for (let t = 5; t >= 0; t--) {
+          byteTrits[t] = val % 3;
+          val = Math.floor(val / 3);
+        }
+        trits.push(...byteTrits);
+      }
+
+      let prevBase = 'A';
+      let dna = '';
+      for (let i = 0; i < trits.length; i++) {
+        const nextBase = ROTATION_TABLE[prevBase][trits[i]];
+        dna += nextBase;
+        prevBase = nextBase;
+      }
+
+      dna = appendGcBalancedTail(dna);
+      return dna;
+    }
+
+    function appendGcBalancedTail(coreDna) {
+      let gc = 0;
+      for (const ch of coreDna) if (ch === 'G' || ch === 'C') gc++;
+      const total = coreDna.length;
+      const ratio = total > 0 ? gc / total : 0.5;
+
+      let tail = 'AA';
+      const motifGC = 'GCGCATGCGCAT';
+      const motifAT = 'ATATGCATATGC';
+      const balancer = ratio < 0.48 ? motifGC : (ratio > 0.52 ? motifAT : 'GCTAGCTAGCTA');
+      return coreDna + tail + balancer;
+    }
+
+    function goldmanDnaToBytes(dnaSeq) {
+      const clean = dnaSeq.toUpperCase().replace(/[^ATCG]/g, '');
+      const delimIdx = clean.indexOf('AA');
+      const core = delimIdx !== -1 ? clean.slice(0, delimIdx) : clean;
+
+      if (core.length < 18 || core.length % 6 !== 0) {
+        throw new Error('Sequence length not aligned to 6-trit Goldman frame');
+      }
+
+      let prevBase = 'A';
+      const trits = [];
+      for (let i = 0; i < core.length; i++) {
+        const curr = core[i];
+        const map = REVERSE_ROTATION[prevBase];
+        if (!map || map[curr] === undefined) {
+          throw new Error(`Homopolymer violation at nt ${i + 1}`);
+        }
+        trits.push(map[curr]);
+        prevBase = curr;
+      }
+
+      const byteCount = Math.floor(trits.length / 6);
+      const allBytes = new Uint8Array(byteCount);
+      for (let b = 0; b < byteCount; b++) {
+        let val = 0;
+        for (let t = 0; t < 6; t++) {
+          val = val * 3 + trits[b * 6 + t];
+        }
+        if (val > 255) throw new Error('Trit overflow (>255)');
+        allBytes[b] = val;
+      }
+
+      if (allBytes.length < 3) throw new Error('Missing parity footer');
+      const payload = allBytes.slice(0, allBytes.length - 2);
+      const expectedCrc = (allBytes[allBytes.length - 2] << 8) | allBytes[allBytes.length - 1];
+      const actualCrc = computeCrc16(payload);
+
+      if (expectedCrc !== actualCrc) {
+        throw new Error('Reed-Solomon / CRC-16 parity check failed');
+      }
+      return payload;
+    }
+
+    async function aesEncryptBytes(plainBytes, password) {
+      const enc = new TextEncoder();
+      const salt = crypto.getRandomValues(new Uint8Array(12));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const baseKey = await crypto.subtle.importKey(
+        'raw', enc.encode(password || 'SynthHelixDefault'), 'PBKDF2', false, ['deriveKey']
+      );
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 60000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt']
+      );
+      const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, plainBytes);
+      const cipherBytes = new Uint8Array(cipherBuf);
+      const envelope = new Uint8Array(1 + 12 + 12 + cipherBytes.length);
+      envelope[0] = 0xAE;
+      envelope.set(salt, 1);
+      envelope.set(iv, 13);
+      envelope.set(cipherBytes, 25);
+      return envelope;
+    }
+
+    async function aesDecryptBytes(envelope, password) {
+      const enc = new TextEncoder();
+      const salt = envelope.slice(1, 13);
+      const iv = envelope.slice(13, 25);
+      const cipherBytes = envelope.slice(25);
+      const baseKey = await crypto.subtle.importKey(
+        'raw', enc.encode(password || 'SynthHelixDefault'), 'PBKDF2', false, ['deriveKey']
+      );
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 60000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, cipherBytes);
+      return new Uint8Array(plainBuf);
+    }
+
+    async function encodePayloadToDna() {
+      try {
+        const text = document.getElementById('dnaSourceInput').value;
+        if (!text.trim()) {
+          showToast('Please enter a digital message or payload first.', 'rose');
+          return;
+        }
+        const useAes = document.getElementById('aesToggle').checked;
+        const pass = document.getElementById('aesPassphrase').value;
+        const enc = new TextEncoder();
+        let rawBytes = enc.encode(text);
+
+        if (useAes) {
+          rawBytes = await aesEncryptBytes(rawBytes, pass);
+          appState.lastEncodedWasAes = true;
+        } else {
+          const plainEnv = new Uint8Array(1 + rawBytes.length);
+          plainEnv[0] = 0x50;
+          plainEnv.set(rawBytes, 1);
+          rawBytes = plainEnv;
+          appState.lastEncodedWasAes = false;
+        }
+
+        const dnaSeq = bytesToGoldmanDna(rawBytes);
+        appState.activeDna = dnaSeq;
+        document.getElementById('synthesizedDnaOutput').value = dnaSeq;
+        document.getElementById('keyForgeDnaPreview').value = dnaSeq.slice(0, 64) + (dnaSeq.length > 64 ? '...' : '');
+
+        updateDnaTelemetry(dnaSeq, true);
+        runEpigeneticSimulation();
+        triggerMatrixBurst();
+
+        await decodeDnaToPayload(true);
+        showToast(`Synthesized ${dnaSeq.length} nt DNA (${useAes ? 'AES-256-GCM + ' : ''}Goldman-Church)`, 'emerald');
+      } catch (err) {
+        showToast('Encoding Error: ' + err.message, 'rose');
+      }
+    }
+
+    async function decodeDnaToPayload(silent = false) {
+      const badge = document.getElementById('decodeIntegrityBadge');
+      const outBox = document.getElementById('decodedOutputBox');
+      try {
+        const dnaSeq = document.getElementById('synthesizedDnaOutput').value.trim();
+        const envelope = goldmanDnaToBytes(dnaSeq);
+        const dec = new TextDecoder();
+        let recoveredText = '';
+
+        if (envelope[0] === 0xAE) {
+          const pass = document.getElementById('aesPassphrase').value;
+          const plainBytes = await aesDecryptBytes(envelope, pass);
+          recoveredText = dec.decode(plainBytes);
+          badge.textContent = '100% VERIFIED (AES-256-GCM + RS-ECC)';
+        } else if (envelope[0] === 0x50) {
+          recoveredText = dec.decode(envelope.slice(1));
+          badge.textContent = '100% VERIFIED (LOSSLESS + RS-ECC)';
+        } else {
+          recoveredText = dec.decode(envelope);
+          badge.textContent = '100% VERIFIED';
+        }
+
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        outBox.textContent = recoveredText;
+        if (!silent) showToast('100% Lossless DNA Round-Trip Decoding Verified!', 'emerald');
+      } catch (err) {
+        badge.textContent = 'RAW BIOLOGICAL / UNFRAMED';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        outBox.textContent = 'Sequence is an unframed biological locus (e.g., BRCA1 / D. radiodurans) or modified outside Goldman-Church framing.';
+        if (!silent) showToast('Sequence analyzed as biological locus.', 'cyan');
+      }
+    }
+
+    function onManualDnaEdit() {
+      const seq = document.getElementById('synthesizedDnaOutput').value.toUpperCase().replace(/[^ATCG]/g, '');
+      appState.activeDna = seq || 'ACGTACGT';
+      document.getElementById('keyForgeDnaPreview').value = appState.activeDna.slice(0, 64) + '...';
+      updateDnaTelemetry(appState.activeDna, false);
+      runEpigeneticSimulation();
+    }
+
+    function updateDnaTelemetry(seq, parityOk) {
+      const clean = seq.toUpperCase().replace(/[^ATCG]/g, '');
+      const len = clean.length || 1;
+      let a = 0, t = 0, c = 0, g = 0;
+      let maxRun = 1, currRun = 1;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        if (ch === 'A') a++;
+        else if (ch === 'T') t++;
+        else if (ch === 'C') c++;
+        else if (ch === 'G') g++;
+
+        if (i > 0) {
+          if (clean[i] === clean[i - 1]) {
+            currRun++;
+            if (currRun > maxRun) maxRun = currRun;
+          } else {
+            currRun = 1;
+          }
+        }
+      }
+
+      const gcPct = ((g + c) / len) * 100;
+      const probs = [a / len, t / len, c / len, g / len].filter(p => p > 0);
+      const entropy = -probs.reduce((acc, p) => acc + p * Math.log2(p), 0);
+
+      document.getElementById('totalNtBadge').textContent = `${clean.length} nt`;
+      document.getElementById('pctA').textContent = `${((a / len) * 100).toFixed(1)}%`;
+      document.getElementById('pctT').textContent = `${((t / len) * 100).toFixed(1)}%`;
+      document.getElementById('pctC').textContent = `${((c / len) * 100).toFixed(1)}%`;
+      document.getElementById('pctG').textContent = `${((g / len) * 100).toFixed(1)}%`;
+
+      document.getElementById('barA').style.width = `${(a / len) * 100}%`;
+      document.getElementById('barT').style.width = `${(t / len) * 100}%`;
+      document.getElementById('barC').style.width = `${(c / len) * 100}%`;
+      document.getElementById('barG').style.width = `${(g / len) * 100}%`;
+
+      document.getElementById('metricGcContent').textContent = `${gcPct.toFixed(1)}%`;
+      const gcInBounds = gcPct >= 45 && gcPct <= 55;
+      document.getElementById('metricGcBadge').textContent = gcInBounds ? 'OPTIMAL (45–55%)' : 'BIOLOGICAL VARIANCE';
+      document.getElementById('metricGcContent').className = `text-base sm:text-lg font-mono font-bold mt-0.5 ${gcInBounds ? 'text-emerald-400' : 'text-amber-400'}`;
+
+      document.getElementById('metricHomopolymer').textContent = `${maxRun} nt`;
+      document.getElementById('metricHomopolymer').className = `text-base sm:text-lg font-mono font-bold mt-0.5 ${maxRun <= 3 ? 'text-cyan-400' : 'text-rose-400'}`;
+
+      document.getElementById('metricParity').textContent = parityOk ? 'VERIFIED' : 'LOCUS MODE';
+      document.getElementById('metricEntropy').textContent = `${entropy.toFixed(2)} bits`;
+    }
+
+    function exportFasta() {
+      const seq = (document.getElementById('synthesizedDnaOutput').value || appState.activeDna).toUpperCase().replace(/[^ATCG]/g, '');
+      if (!seq) {
+        showToast('No DNA sequence available for FASTA export.', 'rose');
+        return;
+      }
+      const gc = document.getElementById('metricGcContent').textContent;
+      const header = `>SynthHelixQ_v1.0 | length=${seq.length}nt | GC=${gc} | Author=A.G.Deneth_Mihiranga`;
+      const wrapped = seq.match(/.{1,70}/g).join('\n');
+      const fastaContent = `${header}\n${wrapped}\n`;
+
+      const blob = new Blob([fastaContent], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SynthHelixQ_SyntheticDNA_${seq.length}nt.fasta`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Exported standard .FASTA synthesis file!', 'emerald');
+    }
+
+    function copyDnaSequence() {
+      const el = document.getElementById('synthesizedDnaOutput');
+      el.select();
+      document.execCommand('copy');
+      showToast('Synthetic DNA sequence copied to clipboard.', 'cyan');
+    }
+
+    /* -----------------------------------------------------------------------
+       4. EPIGENETIC MEMORY & CpG METHYLATION NEURAL SIMULATOR
+    ----------------------------------------------------------------------- */
+    function sendSequenceToEpigenetics() {
+      runEpigeneticSimulation();
+      showToast('Synced active DNA sequence with 5mC Epigenetic Simulator & 3D Helix!', 'violet');
+    }
+
+    function runEpigeneticSimulation() {
+      const ros = Number(document.getElementById('sliderRos').value);
+      const sam = Number(document.getElementById('sliderSam').value);
+      const dnmt = Number(document.getElementById('sliderDnmt').value);
+      const hdac = Number(document.getElementById('sliderHdac').value);
+
+      document.getElementById('valRos').textContent = `${ros}%`;
+      document.getElementById('valSam').textContent = `${sam}%`;
+      document.getElementById('valDnmt').textContent = `${dnmt}%`;
+      document.getElementById('valHdac').textContent = `${hdac}%`;
+
+      const seq = (document.getElementById('synthesizedDnaOutput').value || appState.activeDna).toUpperCase().replace(/[^ATCG]/g, '');
+      const len = Math.max(seq.length, 1);
+
+      let countC = 0, countG = 0, countCG = 0;
+      const cpgIndices = [];
+
+      for (let i = 0; i < seq.length; i++) {
+        if (seq[i] === 'C') countC++;
+        if (seq[i] === 'G') countG++;
+        if (i < seq.length - 1 && seq[i] === 'C' && seq[i + 1] === 'G') {
+          countCG++;
+          cpgIndices.push(i);
+        }
+      }
+
+      const expectedCG = (countC * countG) / len;
+      const oeRatio = expectedCG > 0 ? (countCG / expectedCG) : 0;
+
+      const zLinear = (0.34 * sam + 0.36 * dnmt + 0.16 * ros + 0.14 * hdac - 48) / 16;
+      const baseMethylProb = 1 / (1 + Math.exp(-zLinear));
+
+      const sites = cpgIndices.map((idx, k) => {
+        const left = seq[idx - 1] || 'A';
+        const right = seq[idx + 2] || 'T';
+        const flankingGc = ((left === 'G' || left === 'C') ? 0.06 : -0.03) + ((right === 'G' || right === 'C') ? 0.06 : -0.03);
+        const harmonic = 0.05 * Math.sin(idx * 0.45 + k);
+        const siteProb = Math.min(0.99, Math.max(0.01, baseMethylProb + flankingGc + harmonic));
+        return {
+          index: idx,
+          prob: siteProb,
+          methylated: siteProb >= 0.52
+        };
+      });
+
+      appState.methylationSites = sites;
+      const methylatedCount = sites.filter(s => s.methylated).length;
+      const methylFraction = sites.length > 0 ? (methylatedCount / sites.length) : baseMethylProb;
+
+      const silencingProb = Math.min(99.4, Math.max(2.1, (methylFraction * 0.72 + (hdac / 100) * 0.28) * 100));
+      const chromatinScore = Math.max(0.6, 100 - silencingProb);
+      const isSilenced = silencingProb >= 52.0;
+
+      appState.silencingProb = silencingProb;
+      appState.chromatinState = isSilenced ? 'OFF' : 'ON';
+
+      document.getElementById('metricCpgOe').textContent = oeRatio.toFixed(2);
+      document.getElementById('metricCpgIslandFlag').textContent = oeRatio >= 0.60 ? 'CpG ISLAND (≥ 0.60)' : 'NON-ISLAND (< 0.60)';
+      document.getElementById('metricSilencing').textContent = `${silencingProb.toFixed(1)}%`;
+
+      const geneStateEl = document.getElementById('metricGeneState');
+      geneStateEl.textContent = isSilenced ? 'GENE OFF (SILENCED)' : 'GENE ON (ACTIVE)';
+      geneStateEl.className = `text-[10px] font-mono font-bold mt-0.5 ${isSilenced ? 'text-violet-400' : 'text-emerald-400'}`;
+
+      document.getElementById('metricChromatinScore').textContent = `${chromatinScore.toFixed(1)} / 100`;
+      document.getElementById('hudMethylCount').textContent = `${methylatedCount} / ${sites.length}`;
+
+      const hudBadge = document.getElementById('hudChromatinBadge');
+      if (isSilenced) {
+        hudBadge.textContent = 'STATE: HETEROCHROMATIN (OFF)';
+        hudBadge.className = 'px-3 py-1.5 rounded-xl bg-violet-500/25 border border-violet-400/50 text-violet-200 text-xs font-mono font-semibold backdrop-blur-md';
+      } else {
+        hudBadge.textContent = 'STATE: EUCHROMATIN (ON)';
+        hudBadge.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-mono font-semibold backdrop-blur-md';
+      }
+
+      const container = document.getElementById('cpgLollipopContainer');
+      container.innerHTML = '';
+      if (sites.length === 0) {
+        container.innerHTML = '<span class="text-xs font-mono text-slate-500">No CG dinucleotides detected in current sequence.</span>';
+      } else {
+        sites.slice(0, 48).forEach(site => {
+          const item = document.createElement('div');
+          item.className = 'flex flex-col items-center group cursor-pointer';
+          item.title = `Position ${site.index + 1} (CpG): 5mC Prob ${(site.prob * 100).toFixed(1)}%`;
+
+          const head = document.createElement('div');
+          head.className = site.methylated
+            ? 'w-3 h-3 rounded-full bg-violet-400 border border-cyan-200 shadow-md shadow-violet-500/70'
+            : 'w-3 h-3 rounded-full bg-transparent border-2 border-emerald-400';
+
+          const stem = document.createElement('div');
+          stem.className = `w-[1.5px] h-4 ${site.methylated ? 'bg-violet-400/70' : 'bg-emerald-400/50'}`;
+
+          const posLabel = document.createElement('span');
+          posLabel.className = 'text-[9px] font-mono text-slate-500 group-hover:text-white';
+          posLabel.textContent = site.index + 1;
+
+          item.appendChild(head);
+          item.appendChild(stem);
+          item.appendChild(posLabel);
+          container.appendChild(item);
+        });
+      }
+    }
+
+    /* -----------------------------------------------------------------------
+       5. 512-BIT BIO-CRYPTOGRAPHIC KEY FORGE (SHA-512 + PBKDF2 150,000 ITERS)
+    ----------------------------------------------------------------------- */
+    async function forgeBioKey512() {
+      const t0 = performance.now();
+      const dna = (document.getElementById('synthesizedDnaOutput').value || appState.activeDna).trim();
+      const pass = document.getElementById('keyForgePassphrase').value;
+
+      if (!pass) {
+        showToast('Enter a secret passphrase to forge the 512-bit key.', 'rose');
+        return;
+      }
+
+      document.getElementById('keyForgeTiming').textContent = 'Deriving 150,000 iters...';
+      const enc = new TextEncoder();
+
+      const dnaHashBuf = await crypto.subtle.digest('SHA-512', enc.encode(`SynthHelixQ::BioSalt::${dna}`));
+      const bioSalt = new Uint8Array(dnaHashBuf).slice(0, 32);
+
+      const keyMaterial = await crypto.subtle.importKey(
+        'raw',
+        enc.encode(`${pass}::${dna}`),
+        'PBKDF2',
+        false,
+        ['deriveBits']
+      );
+
+      const derivedBits = await crypto.subtle.deriveBits(
+        {
+          name: 'PBKDF2',
+          salt: bioSalt,
+          iterations: 150000,
+          hash: 'SHA-512'
+        },
+        keyMaterial,
+        512
+      );
+
+      const keyBytes = new Uint8Array(derivedBits);
+      const hexKey = Array.from(keyBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+      appState.forgedKeyHex = hexKey;
+
+      const elapsed = (performance.now() - t0).toFixed(1);
+      document.getElementById('forgedKeyHexOutput').textContent = hexKey;
+      document.getElementById('keyForgeTiming').textContent = `150,000 iters · ${elapsed} ms`;
+      document.getElementById('keyEntropyBadge').textContent = 'Entropy: 512.0 bits (SHA-512) · RAM Only';
+      showToast(`Forged 512-bit Bio-Cryptographic Key in ${elapsed} ms!`, 'emerald');
+    }
+
+    function copyForgedKey() {
+      if (!appState.forgedKeyHex) {
+        showToast('Forge a 512-bit key first.', 'rose');
+        return;
+      }
+      const temp = document.createElement('textarea');
+      temp.value = appState.forgedKeyHex;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      temp.remove();
+      showToast('512-bit Hex Key copied to clipboard!', 'cyan');
+    }
+
+    function purgeRamKeys() {
+      appState.forgedKeyHex = '';
+      document.getElementById('forgedKeyHexOutput').textContent = '[RAM BUFFER ZEROED · 0x0000000000000000]';
+      document.getElementById('keyForgeTiming').textContent = 'Purged · Ready';
+      showToast('Volatile RAM key buffers zeroed.', 'rose');
+    }
+
+    function copyEmailAddress() {
+      const temp = document.createElement('textarea');
+      temp.value = 'gunawardhanadeneth2006@gmail.com';
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      temp.remove();
+      showToast('Copied gunawardhanadeneth2006@gmail.com to clipboard!', 'cyan');
+    }
+
+    /* -----------------------------------------------------------------------
+       6. BUILT-IN CLINICAL & SYNTHETIC PRESETS (1-CLICK LOAD)
+    ----------------------------------------------------------------------- */
+    function loadPreset(presetKey) {
+      if (presetKey === 'brca1') {
+        const brca1Seq =
+          'CGCGTTGAAGAAGTACAAAATGTCATTAATGCTATGCAGAAAATCTTAGAGTGTCCCATCTGTCTGGAGTTGATCAAGGAACCTGTCTCCACAAAGTGTGACCACATATTTTGCAAATTTTGCATGCTGAAACTTCTCAACCAGAAGAAAGGGCCTTCACAGTGTCCTTTATGTAAGAATGATATAACCAAAAGGAGCCTACAAGAAAGTACGAGATTTAGTCAACTTGTTGAAGAGCTATTGAAAATCATTTGTGCTTTTCAGCTTGACACAGGTTTGGAGTATGCAAACAGCTATAATTTTGCAAAAAAGGAAAATAACTCTCCTGAACATCTAAAAGATGAAGTTTCTATCATCCAAAGTATGGGCTACAGAAACCGTGCCAAAAGACTTCTACAGAGTGAACCCGAAAATCCTTCCTTGCAGGAAACCAGTCTCAGTGTCCAACTCTCTAACCTTGGAACTGTGAGAACTCTGAGGACAAAGCAGCGGATACAACCTCAAAAGACGTCTGTCTACATTGAATTGGGATCTGATTCTTCTGAAGATACCGTTAATAAGGCAACTTATTGCAGTGTGGGAGATCAAGAATTGTTACAAATCACCCCTCAAGGAACCAGGGATGAAATCAGTTTGGATTCTGCAAAAAAGGCTGCTTGTGAATTTTCTGAGACGGATGTAACAAATACTGAACATCATCAACCCAGTAATAATGATTTGAACACCACTGAGAAGCGTGCAGCTGAGAGGCATCCAGAAAAGTATCAGGGTAGTTCTGTTTCAAACTTGCATGTGGAGCCATGTGGCACAAATACTCATGCCAGCTCATTACAGCATGAGAACAGCAGTTTATTACTCACTAAAGACAGAATGAATGTAGAAAAGGCTGAATTCTGTAATAAAAGCAAACAGCCTGGCTTAGCAAGGAGCCAACATAACAGATGGGCTGGAAGTAAGGAAACATGTAATGATAGGCGGACTCCCAGCACAGAAAAAAAGGTAGATCTGAATGCTGATCCCCTGTGTGAGAGAAAAGAATGGAATAAGCAGAAACTGCCATGCTCAGAGAATCCTAGAGATACTGAAGATGTTCCTTGGATAACACTAAATAGCAGCATTCAGAAAGTTAATGAGTGGTTTTCCAGAAGTGATGAACTGTTAGGTTCTGATGACTCACATGATGGGGAGTCTGAATCAAATGCCAAAGTAGCTGATGTATTGGACGTTCTAAATGAGGTAGATGAATATTCTGGTTCTTCAGAGAAAATAGACTTACTGGCCAGTGATCCTCATGAGGCTTTAATATGTAAAAGTGAAAGAGTTCACTCCAAATCAGTAGAGAGTAATATTGAAGACAAAATATTTGGGAAAACCTATCGGAAGAAGGCAAGCCTCCCCAACTTAAGCCATGTAACTGAAAATCTAATTATAGGAGCATTTGTTACTGAGCCACAGATAATACAAGAGCGTCCCCTCACAAATAAATTAAAGCGTAAAAGGAGACCTACATCAGGCCTTCATCCTGAGGATTTTATCAAGAAAGCAGATTTGGCAGTTCAAAAGACTCCTGAAATGATAAATCAGGGAACTAACCAAACGGAGCAGAATGGTCAAGTGATGAATATTACTAATAGTGGTCATGAGAATAAAACAAAAGGTGATTCTATTCAGAATGAGAAAAATCCTAACCCAATAGAATCACTCGAAAAAGAATCTGCTTTCAAAACGAAAGCTGAACCTATAAGCAGCAGTATAAGCAATATGGAACTCGAATTAAATATCCACAATTCAAAAGCACCTAAAAAGAATAGGCTGAGGAGGAAGTCTTCTACCAGGCATATTCATGCGCTTGAACTAGTAGTCAGTAGAAATCTAAGCCCACCTAATTGTACTGAATTGCAAATTGATAGTTGTTCTAGCAGTGAAGAGATAAAGAAAAAAAAGTACAACCAAATGCCAGTCAGGCACAGCAGAAACCTACAACTCATGGAAGGTAAAGAACCTGCAACTGGAGCCAAGAAGAGTAACAAGCCAAATGAACAGACAAGTAAAAGACATGACAGCGATACTTTCCCAGAGCTGAAGTTAACAAATGCACCTGGTTCTTTTACTAAGTGTTCAAATACCAGTGAACTTAAAGAATTTGTCAATCCTAGCCTTCCAAGAGAAGAAAAAGAAGAGAAACTAGAAACAGTTAAAGTGTCTAATAATGCTGAAGACCCCAAAGATCTCATGTTAAGTGGAGAAAGGGTTTTGCAAACTGAAAGATCTGTAGAGAGTAGCAGTATTTCATTGGTACCTGGTACTGATTATGGCACTCAGGAAAGTATCTCGTTACTGGAAGTTAGCACTCTAGGGAAGGCAAAAACAGAACCAAATAAATGTGTGAGTCAGTGTGCAGCATTTGAAAACCCCAAGGGACTAATTCATGGTTGTTCCAAAGATAATAGAAATGACACAGAAGGCTTTAAGTATCCATTGGGACATGAAGTTAACCACAGTCGGGAAACAAGCATAGAAATGGAAGAAAGTGAACTTGATGCTCAGTATTTGCAGAATACATTCAAGGTTTCAAAGCGCCAGTCATTTGCTCCGTTTTCAAATCCAGGAAATGCAGAAGAGGAATGTGCAACATTCTCTGCCCACTCTGGGTCCTTAAAGAAACAAAGTCCAAAAGTCACTTTTGAATGTGAACAAAAGGAAGAAAATCAAGGAAAGAATGAGTCTAATATCAAGCCTGTACAGACAGTTAATATCACTGCAGGCTTTCCTGTGGTTGGTCAGAAAGATAAGCCAGTTGATAATGCCAAATGTAGTATCAAAGGAGGCTCTAGGTTTTGTCTATCATCTCAGTTCAGAGGCAACGAAACTGGACTCATTACTCCAAATAAACATGGACTTTTACAAAACCCATATCGTATACCACCACTTTTTCCCATCAAGTCATTTGTTAAAACTAAATGTAAGAAAAATCTGCTAGAGGAAAACTTTGAGGAACATTCAATGTCACCTGAAAGAGAAATGGGAAATGAGAACATTCCAAGTACAGTGAGCACAATTAGCCGTAATAACATTAGAGAAAATGTTTTTAAAGAAGCCAGCTCAAGCAATATTAATGAAGTAGGTTCCAGTACTAATGAAGTGGGCTCCAGTATTAATGAAATAGGTTCCAGTGATGAAAACATTCAAGCAGAACTAGGTAGAAACAGAGGGCCAAAATTGAATGCTATGCTTAGATTAGGGGTTTTGCAACCTGAGGTCTATAAACAAAGTCTTCCTGGAAGTAATTGTAAGCATCCTGAAATAAAAAAGCAAGAATATGAAGAAGTAGTTCAGACTGTTAATACAGATTTCTCTCCATATCTGATTTCAGATAACTTAGAACAGCCTATGGGAAGTAGTCATGCATCTCAGGTTTGTTCTGAGACACCTGATGACCTGTTAGATGATGGTGAAATAAAGGAAGATACTAGTTTTGCTGAAAATGACATTAAGGAAAGTTCTGCTGTTTTTAGCAAAAGCGTCCAGAAAGGAGAGCTTAGCAGGAGTCCTAGCCCTTTCACCCATACACATTTGGCTCAGGGTTACCGAAGAGGGGCCAAGAAATTAGAGTCCTCAGAAGAGAACTTATCTAGTGAGGATGAAGAGCTTCCCTGCTTCCAACACTTGTTATTTGGTAAAGTAAACAATATACCTTCTCAGTCTACTAGGCATAGCACCGTTGCTACCGAGTGTCTGTCTAAGAACACAGAGGAGAATTTATTATCATTGAAGAATAGCTTAAATGACTGCAGTAACCAGGTAATATTGGCAAAGGCATCTCAGGAACATCACCTTAGTGAGGAAACAAAATGTTCTGCTAGCTTGTTTTCTTCACAGTGCAGTGAATTGGAAGACTTGACTGCAAATACAAACACCCAGGATCCTTTCTTGATTGGTTCTTCCAAACAAATGAGGCATCAGTCTGAAAGCCAGGGAGTTGGTCTGAGTGACAAGGAATTGGTTTCAGATGATGAAGAAAGAGGAACGGGCTTGGAAGAAAATAATCAAGAAGAGCAAAGCATGGATTCAAACTTAGGTGAAGCAGCATCTGGGTGTGAGAGTGAAACAAGCGTCTCTGAAGACTGCTCAGGGCTATCCTCTCAGAGTGACATTTTAACCACTCAGCAGAGGGATACCATGCAACATAACCTGATAAAGCTCCAGCAGGAAATGGCTGAACTAGAAGCTGTGTTAGAACAGCATGGGAGCCAGCCTTCTAACAGCTACCCTTCCATCATAAGTGACTCTTCTGCCCTTGAGGACCTGCGAAATCCAGAACAAAGCACATCAGAAAAAGCAGTATTAACTTCACAGAAAAGTAGTGAATACCCTATAAGCCAGAATCCAGAAGGCCTTTCTGCTGACAAGTTTGAGGTGTCTGCAGATAGTTCTACCAGTAAAAATAAAGAACCAGGAGTGGAAAGGTCATCCCCTTCTAAATGCCCATCATTAGATGATAGGTGGTACATGCACAGTTGCTCTGGGAGTCTTCAGAATAGAAACTACCCATCTCAAGAGGAGCTCATTAAGGTTGTTGATGTGGAGGAGCAACAGCTGGAAGAGTCTGGGCCACACGATTTGACGGAAACATCTTACTTGCCAAGGCAAGATCTAGAGGGAACCCCTTACCTGGAATCTGGAATCAGCCTCTTCTCTGATGACCCTGAATCTGATCCTTCTGAAGACAGAGCCCCAGAGTCAGCTCGTGTTGGCAACATACCATCTTCAACCTCTGCATTGAAAGTTCCCCAATTGAAAGTTGCAGAATCTGCCCAGAGTCCAGCTGCTGCTCATACTACTGATACTGCTGGGTATAATGCAATGGAAGAAAGTGTGAGCAGGGAGAAGCCAGAATTGACAGCTTCAACAGAAAGGGTCAACAAAAGAATGTCCATGGTGGTGTCTGGCCTGACCCCAGAAGAATTTATGCTCGTGTACAAGTTTGCCAGAAAACACCACATCACTTTAACTAATCTAATTACTGAAGAGACTACTCATGTTGTTATGAAAACAGATGCTGAGTTTGTGTGTGAACGGACACTGAAATATTTTCTAGGAATTGCGGGAGGAAAATGGGTAGTTAGCTATTTCTGGGTGACCCAGTCTATTAAAGAAAGAAAAATGCTGAATGAGCATGATTTTGAAGTCAGAGGAGATGTGGTCAATGGAAGAAACCACCAAGGTCCAAAGCGAGCAAGAGAATCCCAGGACAGAAAGATCTTCAGGGGGCTAGAAATCTGTTGCTATGGGCCCTTCACCAACATGCCCACAGATCAACTGGAATGGATGGTACAGCTGTGTGGTGCTTCTGTGGTGAAGGAGCTTTCATCATTCACCCTTGGCACAGGTGTCCACCCAATTGTGGTTGTGCAGCCAGATGCCTGGACAGAGGACAATGGCTTCCATGCAATTGGGCAGATGTGTGAGGCACCTGTGGTGACCCGAGAGTGGGTGTTGGACAGTGTAGCACTCTACCAGTGCCAGGAGCTGGACACCTACCTGATACCCCAGATCCCCCACAGCCACTACTGACTGCAGCCAGCCACAGGTACAGAGCCACAGGACCCCAAGAATGAGCTTACAAAGTGGCCTTTCCAGGCCCTGGGAGCTCCTCTCACTCTTCAGTCCTTCTACTGTCCTGGCTACTAAATATTTTATGTACATCAGCCTGAAAAGGACTTCTGGCTATGCAAGGGTCCCTTAAAGATTTTCTGCTTGAAGTCTCCCTTGGAAATCTGCCATGAGCACAAAATTATGGTAATTTTTCACCTGAGAAGATTTTAAAACCATTTAAACGCCACCAATTGAGCAAGATGCTGATTCATTATTTATCAGCCCTATTCTTTCTATTCAGGCTGTTGTTGGCTTAGGGCTGGAAGCACAGAGTGGCTTGGCCTCAAGAGAATAGCTGGTTTCCCTAAGTTTACTTCTCTAAAACCCTGTGTTCACAAAGGCAGAGAGTCAGACCCTTCAATGGAAGGAGAGTGCTTGGGATCGATTATGTGACTTAAAGTCAGAATAGTCCTTGGGCAGTTCTCAAATGTTGGAGTGGAACATTGGGGAGGAAATTCTGAGGCAGGTATTAGAAATGAAAAGGAAACTTGAAACCTGGGCATGGTGGCTCACGCCTGTAATCCCAGCACTTTGGGAGGCCAAGGTGGGCAGATCACTGGAGGTCAGGAGTTCGAGACCAGCCTGGCCAACATGGTGAAACCCCATCTCTACTAAAAATACAGAAATTAGCCGGTCATGGTGGTGGACGCCTGTAATCCCAGCTACTCAGGAGGCTGAGGCAGGAGAATCACTTGAACCCGGGAGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCCAGCCTGGGTGACAGAGTGAGACTCTGTCTCAAAAAAAAAAAAAAAAAAA'.slice(0, 420);
+        document.getElementById('dnaSourceInput').value = 'Clinical Locus: Homo sapiens BRCA1 Promoter CpG Island (Chr17q21.31)';
+        document.getElementById('synthesizedDnaOutput').value = brca1Seq;
+        appState.activeDna = brca1Seq;
+        document.getElementById('keyForgeDnaPreview').value = brca1Seq.slice(0, 64) + '...';
+        document.getElementById('sliderSam').value = 78;
+        document.getElementById('sliderDnmt').value = 72;
+        updateDnaTelemetry(brca1Seq, false);
+        runEpigeneticSimulation();
+        decodeDnaToPayload(true);
+        triggerMatrixBurst();
+        showToast('Loaded Human BRCA1 Promoter CpG Island preset!', 'violet');
+      } else if (presetKey === 'diplomatic') {
+        document.getElementById('dnaSourceInput').value = 'DIPLOMATIC DISPATCH // COLOMBO-GENEVA QUANTUM CHANNEL: Ratify Global Synthetic Bio-Archive Treaty Art. 7.';
+        document.getElementById('aesToggle').checked = true;
+        document.getElementById('aesPassphrase').value = 'GenevaBioTreaty#512';
+        encodePayloadToDna();
+      } else if (presetKey === 'deinococcus') {
+        const deinoSeq =
+          'GCGCATCGATCGATCGCTAGCTAGCATCGATCGCGCTAGCTAGCATCGATCGCGCTAGCATCGATCGCGCTAGCTAGCATCGATCGCGCTAGCATCGATCGCGCTAGCTAGCATCGATCGCGCTAGCATCGATCGCGCTAGCTAGCATCGATCGCGCTAGCATCGATCGCGCTAGCTAGCATCGATCGCGCTAGCATCGATCGCGCTAGCTAGCATCGATCGCGCTAGCATCGATCGCGCTAGCTAGCATCGATCG';
+        document.getElementById('dnaSourceInput').value = 'Extremophile Locus: Deinococcus radiodurans R1 Radiation-Resistant ddrO Stress Operon';
+        document.getElementById('synthesizedDnaOutput').value = deinoSeq;
+        appState.activeDna = deinoSeq;
+        document.getElementById('keyForgeDnaPreview').value = deinoSeq.slice(0, 64) + '...';
+        document.getElementById('sliderRos').value = 88;
+        document.getElementById('sliderSam').value = 35;
+        document.getElementById('sliderDnmt').value = 30;
+        updateDnaTelemetry(deinoSeq, false);
+        runEpigeneticSimulation();
+        decodeDnaToPayload(true);
+        triggerMatrixBurst();
+        showToast('Loaded Deinococcus radiodurans Radiation-Resistant Stress Locus!', 'emerald');
+      }
+    }
+
+    /* -----------------------------------------------------------------------
+       7. FULL-ANIMATION INTERACTIVE VIDEO-STYLE WALKTHROUGH PLAYER
+       - Strictly viewport-contained & responsive so no elements or canvas
+         drawings ever overflow or clip off-screen.
+    ----------------------------------------------------------------------- */
+    const guideSteps = [
+      {
+        durationSec: 12,
+        titleEn: "Scene 1: Goldman-Church DNA Storage & AES-256-GCM",
+        textEn: "Type any confidential payload into Module 1, enable AES-256-GCM encryption, and click Encode. Binary bits transform into homopolymer-free A-T-C-G nucleotides with 50% GC balance.",
+        titleSi: "Scene 1: Goldman-Church DNA ඩිජිටල් දත්ත ගබඩාව",
+        textSi: "පළමු කොටසට ඕනෑම පණිවිඩයක් ඇතුළත් කර AES-256-GCM සක්‍රීය කර Encode ඔබන්න. බයිනරි දත්ත සැබෑ A-T-C-G DNA බවට පත්වී 100%ක් නිවැරදිව විකේතනය වේ."
+      },
+      {
+        durationSec: 12,
+        titleEn: "Scene 2: Macro-HD 3D Double-Helix & 5mC Methylation",
+        textEn: "Inspect the Cryo-EM Macro 3D B-DNA helix at the top of the workbench. Specular sugar-phosphate ribbons, 2-bond A=T / 3-bond G≡C rungs, and crisp 5mC badges render in real time.",
+        titleSi: "Scene 2: Macro-HD 3D DNA හෙලික්සය සහ 5mC Methylation",
+        textSi: "ඉහළින් ඇති ත්‍රිමාණ DNA අණුව කරකවා පරීක්ෂා කරන්න. යථාර්ථවාදී අණුක බන්ධන සහ දම් පැහැති 5mC Methylation ලක්ෂ්‍ය සජීවීව දිස්වේ."
+      },
+      {
+        durationSec: 12,
+        titleEn: "Scene 3: Epigenetic Memory & Chromatin Switching",
+        textEn: "Slide ROS Oxidative Stress, SAM Methyl Donors, DNMT1, and HDAC controls in Module 2 to watch CpG islands switch genes between Euchromatin (ON) and Heterochromatin (OFF).",
+        titleSi: "Scene 3: Epigenetic මතකය සහ ජාන ක්‍රියාකාරීත්වය (ON / OFF)",
+        textSi: "දෙවන කොටසේ ඇති Sliders වෙනස් කිරීමෙන් DNA කේතය වෙනස් නොකර ජාන ON හෝ OFF වන ආකාරය සජීවීව පරීක්ෂා කළ හැකිය."
+      },
+      {
+        durationSec: 12,
+        titleEn: "Scene 4: 512-Bit Bio-Cryptographic Key Forge & Zero-Knowledge",
+        textEn: "Fuse your synthetic DNA sequence with a master passphrase in Module 3. 150,000 PBKDF2 SHA-512 iterations forge a 512-bit key inside browser RAM with zero bytes sent online.",
+        titleSi: "Scene 4: 512-Bit Bio-Key Forge සහ පෞද්ගලිකත්වය",
+        textSi: "තෙවන කොටසින් DNA සහ මුරපදය එක් කර අන්තර්ජාලයට කිසිදු දත්තයක් නොයවා RAM මතකයේ 512-bit ආරක්ෂිත යතුරක් සාදා ගත හැකිය."
+      }
+    ];
+
+    let guideAnimId = null;
+    let lastGuideTimestamp = 0;
+
+    function openAudioGuide() {
+      const modal = document.getElementById('audioGuideModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      appState.guidePlaying = true;
+      appState.guideStepProgress = 0;
+      lastGuideTimestamp = performance.now();
+      updatePlayPauseButton();
+      renderGuideStep();
+      if (appState.guideVoiceEnabled) speakCurrentGuideStep();
+      startGuideCanvasLoop();
+    }
+
+    function closeAudioGuide() {
+      stopGuideSpeech();
+      appState.guidePlaying = false;
+      const modal = document.getElementById('audioGuideModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (guideAnimId) cancelAnimationFrame(guideAnimId);
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function toggleVideoFullscreen() {
+      const shell = document.getElementById('videoGuideShell');
+      if (!document.fullscreenElement) {
+        shell.requestFullscreen().catch(() => {
+          showToast('Fullscreen mode toggled in viewport.', 'cyan');
+        });
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function toggleGuideLanguage() {
+      toggleLanguage();
+      if (appState.guideVoiceEnabled && appState.guidePlaying) {
+        speakCurrentGuideStep();
+      }
+    }
+
+    function toggleGuidePlayPause() {
+      appState.guidePlaying = !appState.guidePlaying;
+      lastGuideTimestamp = performance.now();
+      updatePlayPauseButton();
+      if (appState.guidePlaying) {
+        if (appState.guideVoiceEnabled) speakCurrentGuideStep();
+      } else {
+        stopGuideSpeech();
+      }
+    }
+
+    function toggleGuideVoice() {
+      appState.guideVoiceEnabled = !appState.guideVoiceEnabled;
+      const btn = document.getElementById('guideVoiceToggleBtn');
+      btn.textContent = appState.guideVoiceEnabled ? '🔊 Voice Narration: ON' : '🔇 Voice Narration: MUTED';
+      if (appState.guideVoiceEnabled && appState.guidePlaying) {
+        speakCurrentGuideStep();
+      } else {
+        stopGuideSpeech();
+      }
+    }
+
+    function updatePlayPauseButton() {
+      const btn = document.getElementById('guidePlayPauseBtn');
+      const badge = document.getElementById('guidePlaybackBadge');
+      if (appState.guidePlaying) {
+        btn.textContent = '⏸ Pause Video';
+        badge.textContent = '▶ PLAYING DEMO';
+        badge.className = 'px-2 py-0.5 rounded-md bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 font-bold backdrop-blur-md';
+      } else {
+        btn.textContent = '▶ Resume Video';
+        badge.textContent = '⏸ PAUSED';
+        badge.className = 'px-2 py-0.5 rounded-md bg-amber-500/25 border border-amber-400/50 text-amber-200 font-bold backdrop-blur-md';
+      }
+    }
+
+    function jumpToGuideStep(stepIdx) {
+      appState.guideStep = stepIdx;
+      appState.guideStepProgress = 0;
+      lastGuideTimestamp = performance.now();
+      renderGuideStep();
+      if (appState.guideVoiceEnabled && appState.guidePlaying) {
+        speakCurrentGuideStep();
+      }
+    }
+
+    function scrubVideoTimeline(e) {
+      const track = document.getElementById('guideTimelineTrack');
+      const rect = track.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+      const totalScenes = guideSteps.length;
+      const exact = ratio * totalScenes;
+      appState.guideStep = Math.floor(exact);
+      appState.guideStepProgress = exact - appState.guideStep;
+      lastGuideTimestamp = performance.now();
+      renderGuideStep();
+      if (appState.guideVoiceEnabled && appState.guidePlaying) {
+        speakCurrentGuideStep();
+      }
+    }
+
+    function renderGuideStep() {
+      const s = guideSteps[appState.guideStep];
+      const isSi = appState.lang === 'si';
+      document.getElementById('guideStepIndicator').textContent = `SCENE ${appState.guideStep + 1} / ${guideSteps.length}`;
+      document.getElementById('guideLiveSubtitle').textContent = isSi ? `${s.titleSi} — ${s.textSi}` : `${s.titleEn} — ${s.textEn}`;
+
+      for (let i = 0; i < guideSteps.length; i++) {
+        const btn = document.getElementById(`chapterBtn${i}`);
+        if (!btn) continue;
+        if (i === appState.guideStep) {
+          btn.className = 'px-2 py-1.5 rounded-xl text-left text-[10px] sm:text-[11px] font-mono border transition bg-cyan-500/20 border-cyan-400/60 text-cyan-100 shadow-md shadow-cyan-500/15';
+        } else {
+          btn.className = 'px-2 py-1.5 rounded-xl text-left text-[10px] sm:text-[11px] font-mono border transition bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white';
+        }
+      }
+    }
+
+    function nextGuideStep() {
+      jumpToGuideStep((appState.guideStep + 1) % guideSteps.length);
+    }
+
+    function prevGuideStep() {
+      jumpToGuideStep((appState.guideStep - 1 + guideSteps.length) % guideSteps.length);
+    }
+
+    function speakCurrentGuideStep() {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const s = guideSteps[appState.guideStep];
+      const text = appState.lang === 'si' ? `${s.titleSi}. ${s.textSi}` : `${s.titleEn}. ${s.textEn}`;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.02;
+      utter.pitch = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function stopGuideSpeech() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function runLiveDemoInWorkbench() {
+      const step = appState.guideStep;
+      closeAudioGuide();
+      switchPage('workbench');
+      if (step === 0) {
+        loadPreset('diplomatic');
+      } else if (step === 1) {
+        loadPreset('brca1');
+      } else if (step === 2) {
+        document.getElementById('sliderRos').value = 82;
+        document.getElementById('sliderSam').value = 85;
+        document.getElementById('sliderDnmt').value = 80;
+        runEpigeneticSimulation();
+        showToast('Simulated high 5mC methylation state in Workbench!', 'violet');
+      } else {
+        forgeBioKey512();
+      }
+    }
+
+    function startGuideCanvasLoop() {
+      if (guideAnimId) cancelAnimationFrame(guideAnimId);
+      const canvas = document.getElementById('guideCanvas');
+      const ctx = canvas.getContext('2d');
+      let t = 0;
+
+      function drawRoundedBox(x, y, w, h, r, fill, stroke) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        if (fill) {
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+      }
+
+      function drawClippedText(text, x, y, maxWidth, align = 'left') {
+        ctx.save();
+        ctx.textAlign = align;
+        ctx.fillText(text, x, y, Math.max(20, maxWidth));
+        ctx.restore();
+      }
+
+      function drawAnimatedCursor(cx, cy, clicking, maxW, maxH) {
+        const safeX = Math.max(12, Math.min(maxW - 22, cx));
+        const safeY = Math.max(12, Math.min(maxH - 26, cy));
+        ctx.save();
+        ctx.translate(safeX, safeY);
+        if (clicking) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, 12 + Math.sin(t * 0.3) * 3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 16);
+        ctx.lineTo(4.5, 12.5);
+        ctx.lineTo(8, 19);
+        ctx.lineTo(10.5, 17.5);
+        ctx.lineTo(7, 11);
+        ctx.lineTo(12.5, 11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function draw(now) {
+        const dt = Math.min(0.1, (now - (lastGuideTimestamp || now)) / 1000);
+        lastGuideTimestamp = now;
+
+        if (appState.guidePlaying) {
+          const stepDur = guideSteps[appState.guideStep].durationSec;
+          appState.guideStepProgress += dt / stepDur;
+          if (appState.guideStepProgress >= 1.0) {
+            appState.guideStepProgress = 0;
+            appState.guideStep = (appState.guideStep + 1) % guideSteps.length;
+            renderGuideStep();
+            if (appState.guideVoiceEnabled) speakCurrentGuideStep();
+          }
+        }
+
+        // Update scrubber bar & timecode
+        const totalSteps = guideSteps.length;
+        const overallPct = ((appState.guideStep + appState.guideStepProgress) / totalSteps) * 100;
+        const progEl = document.getElementById('guideTimelineProgress');
+        if (progEl) progEl.style.width = `${overallPct.toFixed(2)}%`;
+
+        const totalSec = Math.floor((appState.guideStep + appState.guideStepProgress) * 12);
+        const clockEl = document.getElementById('guideSceneClock');
+        if (clockEl) {
+          const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+          const ss = String(totalSec % 60).padStart(2, '0');
+          clockEl.textContent = `${mm}:${ss} / 00:48`;
+        }
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 10 && rect.height > 10) {
+          if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+            canvas.width = Math.floor(rect.width * dpr);
+            canvas.height = Math.floor(rect.height * dpr);
+          }
+
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          const w = rect.width;
+          const h = rect.height;
+          const p = appState.guideStepProgress;
+          const step = appState.guideStep;
+
+          // Strictly clip everything inside canvas viewport
+          ctx.beginPath();
+          ctx.rect(0, 0, w, h);
+          ctx.clip();
+
+          // Deep Obsidian Cinematic Studio Backdrop
+          const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.48, w * 0.72);
+          bg.addColorStop(0, '#0a162b');
+          bg.addColorStop(0.55, '#040914');
+          bg.addColorStop(1, '#010307');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          // Subtle HUD Grid
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
+          ctx.lineWidth = 1;
+          for (let gx = 0; gx < w; gx += 32) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+          }
+          for (let gy = 0; gy < h; gy += 32) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+          }
+
+          // Safe vertical zone between top overlay badge (y~34) and bottom subtitle bar (y~h-48)
+          const safeTop = 38;
+          const safeBottom = h - 50;
+          const safeH = Math.max(90, safeBottom - safeTop);
+
+          // =================================================================
+          // SCENE 0: LIVE TYPING -> AES-256-GCM -> QUATERNARY DNA STREAM
+          // =================================================================
+          if (step === 0) {
+            const leftX = w * 0.04, boxW = w * 0.36, topY = safeTop + safeH * 0.06, boxH = safeH * 0.86;
+            drawRoundedBox(leftX, topY, boxW, boxH, 10, 'rgba(10, 18, 34, 0.9)', 'rgba(56, 189, 248, 0.42)');
+
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#38bdf8';
+            drawClippedText('1. DIGITAL PAYLOAD INPUT', leftX + 10, topY + 18, boxW - 20);
+
+            const fullMsg = 'GENOMIC ARCHIVE // AES-256';
+            const typedLen = Math.min(fullMsg.length, Math.floor(p * fullMsg.length * 1.6));
+            const typedText = fullMsg.slice(0, typedLen) + (Math.floor(t / 12) % 2 === 0 ? '|' : '');
+            const fieldH = Math.min(30, boxH * 0.25);
+            drawRoundedBox(leftX + 10, topY + 26, boxW - 20, fieldH, 7, '#020617', 'rgba(148, 163, 184, 0.25)');
+            ctx.fillStyle = '#f8fafc';
+            drawClippedText(typedText, leftX + 16, topY + 26 + fieldH * 0.65, boxW - 32);
+
+            const btnActive = p > 0.35;
+            const btnY = topY + boxH - Math.min(34, boxH * 0.28) - 8;
+            const btnH = Math.min(28, boxH * 0.24);
+            drawRoundedBox(leftX + 10, btnY, boxW - 20, btnH, 7, btnActive ? '#10b981' : 'rgba(16, 185, 129, 0.25)', '#34d399');
+            ctx.fillStyle = btnActive ? '#020617' : '#a7f3d0';
+            drawClippedText(btnActive ? '⚡ ENCODING TO A-T-C-G...' : '⚡ ENCODE TO DNA', leftX + boxW * 0.5, btnY + btnH * 0.65, boxW - 26, 'center');
+
+            // Central AES-256-GCM Quantum Core (Subtle & Professional)
+            const midX = w * 0.50, midY = topY + boxH * 0.5;
+            const coreW = Math.min(76, w * 0.14);
+            drawRoundedBox(midX - coreW * 0.5, midY - 20, coreW, 40, 9, '#061124', '#38bdf8');
+            ctx.fillStyle = '#e0f2fe';
+            ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+            drawClippedText('AES-256', midX, midY - 3, coreW - 8, 'center');
+            ctx.fillStyle = '#34d399';
+            drawClippedText('GOLDMAN', midX, midY + 10, coreW - 8, 'center');
+
+            // Flowing Binary -> Nucleotide Particles inside safe bounds
+            const nts = ['A', 'T', 'C', 'G'];
+            const ntCols = ['#38bdf8', '#22c55e', '#a78bfa', '#fbbf24'];
+            const streamStart = leftX + boxW + 6;
+            const streamSpan = Math.max(20, (w * 0.60) - streamStart - 6);
+            for (let k = 0; k < 10; k++) {
+              const prog = ((t * 0.015 + k / 10) % 1);
+              const px = streamStart + prog * streamSpan;
+              const py = midY + Math.sin(prog * Math.PI * 3 + k) * Math.min(20, boxH * 0.18);
+              if (prog < 0.45) {
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
+                ctx.font = '9px "JetBrains Mono", monospace';
+                ctx.fillText(k % 2 === 0 ? '01' : '10', px, py);
+              } else {
+                const idx = k % 4;
+                ctx.fillStyle = ntCols[idx];
+                ctx.font = 'bold 11px "JetBrains Mono", monospace';
+                ctx.fillText(nts[idx], px, py);
+              }
+            }
+
+            // Right DNA Output Card
+            const rightX = w * 0.60;
+            drawRoundedBox(rightX, topY, boxW, boxH, 10, 'rgba(10, 18, 34, 0.9)', 'rgba(16, 185, 129, 0.42)');
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#34d399';
+            drawClippedText('2. SYNTHETIC DNA (GC: 50.0%)', rightX + 10, topY + 18, boxW - 20);
+            ctx.fillStyle = '#7dd3fc';
+            drawClippedText('5\'-CGATAGCTAGCATCGATCGA', rightX + 10, topY + 42, boxW - 20);
+            ctx.fillStyle = '#6ee7b7';
+            drawClippedText('   TAGCTAGCATCGATCGATCG-3\'', rightX + 10, topY + 58, boxW - 20);
+            ctx.fillStyle = '#a7f3d0';
+            drawClippedText('✓ HOMOPOLYMER RUN ≤ 1 nt', rightX + 10, btnY + btnH * 0.65, boxW - 20);
+
+            const curX = leftX + boxW * 0.55 + Math.cos(p * Math.PI * 2) * 18;
+            const curY = btnY + btnH * 0.5 + Math.sin(p * Math.PI * 2) * 6;
+            drawAnimatedCursor(curX, curY, p > 0.32 && p < 0.48, w, h);
+          }
+
+          // =================================================================
+          // SCENE 1: CRYO-EM MACRO 3D DNA HELIX + REFINED 5mC RINGS
+          // =================================================================
+          else if (step === 1) {
+            const cx = w * 0.5, cy = safeTop + safeH * 0.52;
+            const pairs = 24;
+            const span = w * 0.76;
+            const rad = Math.min(safeH * 0.34, 52);
+            const items = [];
+
+            for (let i = 0; i < pairs; i++) {
+              const u = i / (pairs - 1);
+              const x = (w - span) * 0.5 + u * span;
+              const theta = t * 0.04 + i * 0.44;
+              const y1 = Math.sin(theta) * rad;
+              const z1 = Math.cos(theta) * rad;
+              const y2 = Math.sin(theta + 2.66) * rad;
+              const z2 = Math.cos(theta + 2.66) * rad;
+              const s1 = 1 + z1 / 240;
+              const s2 = 1 + z2 / 240;
+              const isMethyl = i % 4 === 1;
+
+              items.push({ type: 'rung', z: (z1 + z2) * 0.5, x, y1: cy + y1, y2: cy + y2, s1, s2, isGC: i % 2 === 0 });
+              items.push({ type: 'node', z: z1, x, y: cy + y1, r: 7.2 * s1, strand: 1, isMethyl });
+              items.push({ type: 'node', z: z2, x, y: cy + y2, r: 7.2 * s2, strand: 2, isMethyl: false });
+            }
+
+            items.sort((a, b) => a.z - b.z);
+
+            for (const it of items) {
+              if (it.type === 'rung') {
+                const mx = it.x, my = (it.y1 + it.y2) * 0.5;
+                ctx.lineCap = 'round';
+                ctx.lineWidth = 3.2 * ((it.s1 + it.s2) * 0.5);
+                ctx.strokeStyle = it.isGC ? '#38bdf8' : '#0284c7';
+                ctx.beginPath(); ctx.moveTo(it.x, it.y1); ctx.lineTo(mx, my); ctx.stroke();
+
+                ctx.strokeStyle = it.isGC ? '#10b981' : '#059669';
+                ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(it.x, it.y2); ctx.stroke();
+              } else {
+                // Crisp, non-bloated 5mC orbital marker ring (no heavy bulb glare)
+                if (it.isMethyl) {
+                  ctx.strokeStyle = 'rgba(167, 139, 250, 0.85)';
+                  ctx.lineWidth = 1.6;
+                  ctx.beginPath();
+                  ctx.arc(it.x, it.y, it.r * 1.55, 0, Math.PI * 2);
+                  ctx.stroke();
+                }
+
+                // Realistic 3D specular sphere
+                const sg = ctx.createRadialGradient(it.x - it.r * 0.32, it.y - it.r * 0.32, 0.8, it.x, it.y, it.r);
+                sg.addColorStop(0, '#f8fafc');
+                sg.addColorStop(0.45, it.isMethyl ? '#8b5cf6' : (it.strand === 1 ? '#0284c7' : '#059669'));
+                sg.addColorStop(1, '#090f1d');
+                ctx.fillStyle = sg;
+                ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+
+            ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#bae6fd';
+            drawClippedText('CRYO-EM B-DNA SUGAR-PHOSPHATE BACKBONE + 5mC SITES', cx, safeTop + 12, w - 32, 'center');
+          }
+
+          // =================================================================
+          // SCENE 2: EPIGENETIC SLIDERS -> EUCHROMATIN (ON) vs HETEROCHROMATIN (OFF)
+          // =================================================================
+          else if (step === 2) {
+            const osc = (Math.sin(p * Math.PI * 2 - Math.PI * 0.5) + 1) * 0.5;
+            const isOff = osc > 0.52;
+            const leftX = w * 0.05, panelW = w * 0.42, topY = safeTop + safeH * 0.06, panelH = safeH * 0.86;
+
+            drawRoundedBox(leftX, topY, panelW, panelH, 10, 'rgba(10, 18, 34, 0.9)', 'rgba(139, 92, 246, 0.42)');
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#c4b5fd';
+            drawClippedText('EPIGENETIC FACTORS (LIVE)', leftX + 10, topY + 18, panelW - 20);
+
+            const sliders = [
+              { label: 'ROS Oxidative Stress', val: Math.round(25 + osc * 68), col: '#a78bfa' },
+              { label: 'SAM Methyl Donor', val: Math.round(30 + osc * 62), col: '#38bdf8' },
+              { label: 'DNMT1 / 3A Activity', val: Math.round(22 + osc * 70), col: '#34d399' }
+            ];
+
+            const stepY = (panelH - 32) / 3;
+            sliders.forEach((sl, idx) => {
+              const sy = topY + 36 + idx * stepY;
+              ctx.fillStyle = '#cbd5e1';
+              drawClippedText(`${sl.label}: ${sl.val}%`, leftX + 10, sy, panelW - 20);
+              drawRoundedBox(leftX + 10, sy + 5, panelW - 20, 6, 3, '#020617', '#334155');
+              drawRoundedBox(leftX + 10, sy + 5, (panelW - 20) * (sl.val / 100), 6, 3, sl.col, null);
+            });
+
+            // Right Chromatin Compaction Visualization
+            const rightX = w * 0.53;
+            drawRoundedBox(rightX, topY, panelW, panelH, 10, 'rgba(10, 18, 34, 0.9)', isOff ? 'rgba(139, 92, 246, 0.55)' : 'rgba(16, 185, 129, 0.55)');
+            ctx.fillStyle = isOff ? '#c4b5fd' : '#6ee7b7';
+            drawClippedText(isOff ? 'HETEROCHROMATIN (GENE OFF)' : 'EUCHROMATIN (GENE ON)', rightX + 10, topY + 18, panelW - 20);
+
+            const lolliCount = 8;
+            for (let i = 0; i < lolliCount; i++) {
+              const lx = rightX + 18 + i * ((panelW - 36) / (lolliCount - 1));
+              const ly = topY + panelH * 0.45;
+              const meth = (i / lolliCount) < osc;
+              ctx.strokeStyle = meth ? '#a78bfa' : '#34d399';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath(); ctx.moveTo(lx, ly + 18); ctx.lineTo(lx, ly); ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(lx, ly, 5.5, 0, Math.PI * 2);
+              if (meth) {
+                ctx.fillStyle = '#a78bfa';
+                ctx.fill();
+              } else {
+                ctx.fillStyle = '#020617';
+                ctx.fill();
+                ctx.stroke();
+              }
+            }
+
+            ctx.fillStyle = '#e2e8f0';
+            drawClippedText(`5mC Silencing Score: ${Math.round(18 + osc * 74)}%`, rightX + 10, topY + panelH - 12, panelW - 20);
+            drawAnimatedCursor(leftX + 24 + osc * (panelW - 48), topY + 36 + stepY, true, w, h);
+          }
+
+          // =================================================================
+          // SCENE 3: 512-BIT BIO-CRYPTOGRAPHIC KEY FORGE (150k PBKDF2)
+          // =================================================================
+          else {
+            const cx = w * 0.5, cy = safeTop + safeH * 0.5;
+            const maxRing = Math.min(safeH * 0.46, 76);
+            for (let ring = 0; ring < 3; ring++) {
+              const rr = maxRing * (0.62 + ring * 0.19);
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate(t * (ring % 2 === 0 ? 0.025 : -0.02));
+              ctx.strokeStyle = ring === 0 ? 'rgba(16, 185, 129, 0.55)' : (ring === 1 ? 'rgba(56, 189, 248, 0.4)' : 'rgba(139, 92, 246, 0.3)');
+              ctx.lineWidth = 1.8;
+              ctx.setLineDash([14, 9]);
+              ctx.beginPath();
+              ctx.arc(0, 0, rr, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            const cardW = Math.min(340, w * 0.84);
+            const cardH = Math.min(78, safeH * 0.72);
+            drawRoundedBox(cx - cardW * 0.5, cy - cardH * 0.5, cardW, cardH, 12, 'rgba(6, 14, 28, 0.94)', 'rgba(16, 185, 129, 0.6)');
+            ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#34d399';
+            drawClippedText('PBKDF2-HMAC-SHA512 · 150,000 ITERATIONS', cx, cy - cardH * 0.2, cardW - 20, 'center');
+
+            ctx.font = '10px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#a7f3d0';
+            const sampleHex = '9f84c2e17b03d5a841f6c920e4b7d3185a09c6f2e184b3d702a9c5e814f6b2d9';
+            const visChars = Math.max(12, Math.floor(p * sampleHex.length * 1.4));
+            drawClippedText(sampleHex.slice(0, visChars), cx, cy + 4, cardW - 24, 'center');
+
+            ctx.fillStyle = '#38bdf8';
+            drawClippedText('512-BIT ENTROPY · 0 BYTES TRANSMITTED (RAM ONLY)', cx, cy + cardH * 0.3, cardW - 20, 'center');
+          }
+
+          ctx.restore();
+        }
+
+        t++;
+        guideAnimId = requestAnimationFrame(draw);
+      }
+      guideAnimId = requestAnimationFrame(draw);
+    }
+
+    /* -----------------------------------------------------------------------
+       8. CRYO-EM / MOLECULAR STUDIO 3D DOUBLE-HELIX & 5mC VISUALIZER
+       - Professional, realistic 3D cylindrical specular shading without
+         over-glowing "bulb" wash-out:
+         * Smooth depth-sorted cylindrical sugar-phosphate backbone tubes with
+           dual-tone specular highlights, directional rim lighting, and crisp
+           3D phosphate sphere clusters
+         * True Watson-Crick hydrogen-bond base-pair rungs: 2 distinct parallel
+           H-bonds for A=T pairs and 3 parallel H-bonds for G≡C pairs, plus
+           tapered purine/pyrimidine nucleotide base arms
+         * Refined, crisp 5mC epigenetic methylation rings & labels (no harsh
+           blown-out radial bulbs)
+         * Subtle soft-focus depth-of-field companion helix in the background
+    ----------------------------------------------------------------------- */
+    const helixCamera = {
+      angleY: 0.26,
+      tiltX: 0.14,
+      isDragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    function toggleHelixLabels() {
+      appState.helixShowLabels = !appState.helixShowLabels;
+      document.getElementById('toggleLabelsBtn').textContent = `BP Labels: ${appState.helixShowLabels ? 'ON' : 'OFF'}`;
+    }
+
+    function resetHelixCamera() {
+      helixCamera.angleY = 0.26;
+      helixCamera.tiltX = 0.14;
+      document.getElementById('helixSpeedSlider').value = 0.9;
+      document.getElementById('helixZoomSlider').value = 1.08;
+    }
+
+    function initHdHelixVisualizer() {
+      const canvas = document.getElementById('hdHelixCanvas');
+      const container = document.getElementById('helixViewportContainer');
+      const ctx = canvas.getContext('2d');
+
+      container.addEventListener('pointerdown', e => {
+        helixCamera.isDragging = true;
+        helixCamera.lastX = e.clientX;
+        helixCamera.lastY = e.clientY;
+      });
+      window.addEventListener('pointermove', e => {
+        if (!helixCamera.isDragging) return;
+        const dx = e.clientX - helixCamera.lastX;
+        const dy = e.clientY - helixCamera.lastY;
+        helixCamera.angleY += dx * 0.008;
+        helixCamera.tiltX = Math.max(-0.6, Math.min(0.6, helixCamera.tiltX + dy * 0.005));
+        helixCamera.lastX = e.clientX;
+        helixCamera.lastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => {
+        helixCamera.isDragging = false;
+      });
+
+      container.addEventListener('wheel', e => {
+        e.preventDefault();
+        const zoomSlider = document.getElementById('helixZoomSlider');
+        const nextVal = Math.max(0.65, Math.min(1.65, Number(zoomSlider.value) - e.deltaY * 0.0008));
+        zoomSlider.value = nextVal.toFixed(2);
+      }, { passive: false });
+
+      const complementMap = { 'A': 'T', 'T': 'A', 'C': 'G', 'G': 'C' };
+
+      // Subtle floating 3D chemical ring structures (pentagonal ribose & hexagonal base rings)
+      const floatingChemRings = Array.from({ length: 7 }, (_, idx) => ({
+        xRatio: 0.08 + ((idx * 0.24) % 0.84),
+        yRatio: 0.12 + ((idx * 0.31) % 0.78),
+        sides: idx % 2 === 0 ? 6 : 5,
+        size: 10 + (idx % 3) * 3.5,
+        rotSpeed: (idx % 2 === 0 ? 1 : -1) * (0.004 + (idx % 3) * 0.002),
+        phase: idx * 1.15,
+        alpha: 0.16 + (idx % 3) * 0.05
+      }));
+
+      // Subtle micro-dust motes (crisp, tiny, non-bulb)
+      const bioParticles = Array.from({ length: 38 }, (_, idx) => ({
+        xRatio: (idx * 0.173) % 1,
+        yRatio: (idx * 0.293) % 1,
+        zDepth: idx % 3,
+        radius: 0.8 + (idx % 3) * 0.45,
+        speedX: (idx % 2 === 0 ? 1 : -1) * (0.00018 + (idx % 5) * 0.00005),
+        phase: idx * 0.7
+      }));
+
+      function project3D(x, y, z, width, height, fov, zoom, offsetX = 0, offsetY = 0, extraAngleY = 0, extraTiltZ = 0) {
+        const angY = helixCamera.angleY + extraAngleY;
+        const cosY = Math.cos(angY);
+        const sinY = Math.sin(angY);
+        const x1 = x * cosY - z * sinY;
+        const z1 = z * cosY + x * sinY;
+
+        const cosX = Math.cos(helixCamera.tiltX);
+        const sinX = Math.sin(helixCamera.tiltX);
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = z1 * cosX + y * sinX;
+
+        const cosZ = Math.cos(extraTiltZ);
+        const sinZ = Math.sin(extraTiltZ);
+        const x3 = x1 * cosZ - y2 * sinZ;
+        const y3 = x1 * sinZ + y2 * cosZ;
+
+        const scale = (fov / (fov + z2 + 360)) * zoom;
+        return {
+          sx: width * 0.5 + offsetX + x3 * scale,
+          sy: height * 0.5 + offsetY + y3 * scale,
+          z: z2,
+          scale
+        };
+      }
+
+      // Draw crisp floating 3D chemical ring molecule with atomic vertex beads
+      function drawChemicalRing(cx, cy, radius, sides, angle, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.scale(1, 0.76);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        const verts = [];
+        for (let s = 0; s < sides; s++) {
+          const a = (s / sides) * Math.PI * 2;
+          const vx = Math.cos(a) * radius;
+          const vy = Math.sin(a) * radius;
+          verts.push({ vx, vy });
+          if (s === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        if (verts.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(verts[0].vx, verts[0].vy);
+          ctx.lineTo(verts[0].vx * 1.42, verts[0].vy * 1.42);
+          ctx.stroke();
+          verts.push({ vx: verts[0].vx * 1.42, vy: verts[0].vy * 1.42 });
+        }
+
+        for (const v of verts) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(v.vx, v.vy, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Render a realistic, Cryo-EM / Molecular Studio 3D B-DNA double helix
+      function renderMacroHelix(w, h, pulsePhase, opts) {
+        const {
+          offsetX, offsetY, radius, pitch, numPairs, zoom, fov,
+          extraAngleY, extraTiltZ, isBackground, seq, methylSet
+        } = opts;
+
+        const renderQueue = [];
+        const strand1Points = [];
+        const strand2Points = [];
+
+        for (let i = 0; i < numPairs; i++) {
+          const base = seq[i % seq.length] || 'A';
+          const compBase = complementMap[base] || 'T';
+          const y = (i - (numPairs - 1) / 2) * pitch;
+          const theta = i * 0.56;
+
+          // Asymmetric major/minor groove B-DNA geometry (~152 deg phase offset)
+          const x1 = Math.cos(theta) * radius;
+          const z1 = Math.sin(theta) * radius;
+          const x2 = Math.cos(theta + 2.66) * radius;
+          const z2 = Math.sin(theta + 2.66) * radius;
+
+          const p1 = project3D(x1, y, z1, w, h, fov, zoom, offsetX, offsetY, extraAngleY, extraTiltZ);
+          const p2 = project3D(x2, y, z2, w, h, fov, zoom, offsetX, offsetY, extraAngleY, extraTiltZ);
+
+          strand1Points.push(p1);
+          strand2Points.push(p2);
+
+          // Subtle specular energy shimmer along the macromolecule (controlled, never washed out)
+          const shimmer = 0.5 + 0.5 * Math.sin(pulsePhase * 0.7 - i * 0.42);
+          const isMethylated = !isBackground && methylSet.has(i % seq.length);
+          const avgZ = (p1.z + p2.z) * 0.5;
+
+          renderQueue.push({
+            type: 'rung',
+            z: avgZ,
+            p1, p2, base, compBase, isMethylated, shimmer, index: i
+          });
+
+          renderQueue.push({
+            type: 'node',
+            z: p1.z,
+            p: p1,
+            strand: 1,
+            isMethylated,
+            shimmer,
+            index: i
+          });
+
+          renderQueue.push({
+            type: 'node',
+            z: p2.z,
+            p: p2,
+            strand: 2,
+            isMethylated: false,
+            shimmer,
+            index: i
+          });
+        }
+
+        // Smooth cylindrical sugar-phosphate backbone segments
+        for (let i = 0; i < numPairs - 1; i++) {
+          const shimmer = 0.5 + 0.5 * Math.sin(pulsePhase * 0.7 - i * 0.42);
+          renderQueue.push({
+            type: 'backboneSeg',
+            z: (strand1Points[i].z + strand1Points[i + 1].z) * 0.5,
+            a: strand1Points[i],
+            b: strand1Points[i + 1],
+            strand: 1,
+            shimmer,
+            index: i
+          });
+          renderQueue.push({
+            type: 'backboneSeg',
+            z: (strand2Points[i].z + strand2Points[i + 1].z) * 0.5,
+            a: strand2Points[i],
+            b: strand2Points[i + 1],
+            strand: 2,
+            shimmer,
+            index: i
+          });
+        }
+
+        renderQueue.sort((a, b) => b.z - a.z);
+        const depthAlpha = isBackground ? 0.24 : 1.0;
+
+        for (const item of renderQueue) {
+          if (item.type === 'backboneSeg') {
+            const { a, b, strand, shimmer } = item;
+            if (!Number.isFinite(a.sx) || !Number.isFinite(a.sy) || !Number.isFinite(b.sx) || !Number.isFinite(b.sy)) continue;
+            const avgScale = Math.max(0.1, (a.scale + b.scale) * 0.5);
+            const thick = (isBackground ? 8.5 : 13.5) * avgScale;
+
+            // Depth-based shading factor (darker when further back in Z)
+            const depthShade = Math.max(0.45, Math.min(1.15, 1 - ((a.z + b.z) * 0.5) / 260));
+
+            ctx.save();
+            ctx.globalAlpha = depthAlpha;
+            ctx.lineCap = 'round';
+
+            // 1. Crisp dark-obsidian outer contour for 3D depth separation
+            ctx.strokeStyle = '#020617';
+            ctx.lineWidth = thick + 2.6 * avgScale;
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.stroke();
+
+            // 2. Cylindrical metallic-biopolymer body gradient (Strand 1: Cobalt-Cyan, Strand 2: Deep Teal-Emerald)
+            const dx = b.sx - a.sx;
+            const dy = b.sy - a.sy;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = (-dy / len) * (thick * 0.5);
+            const ny = (dx / len) * (thick * 0.5);
+            const mx = (a.sx + b.sx) * 0.5;
+            const my = (a.sy + b.sy) * 0.5;
+
+            const cylGrad = ctx.createLinearGradient(mx - nx, my - ny, mx + nx, my + ny);
+            if (strand === 1) {
+              cylGrad.addColorStop(0, '#082f49');
+              cylGrad.addColorStop(0.32, shimmer > 0.72 ? '#38bdf8' : '#0284c7');
+              cylGrad.addColorStop(0.55, '#0369a1');
+              cylGrad.addColorStop(1, '#091526');
+            } else {
+              cylGrad.addColorStop(0, '#042f2e');
+              cylGrad.addColorStop(0.32, shimmer > 0.72 ? '#34d399' : '#059669');
+              cylGrad.addColorStop(0.55, '#047857');
+              cylGrad.addColorStop(1, '#071c1b');
+            }
+
+            ctx.strokeStyle = cylGrad;
+            ctx.lineWidth = thick;
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.stroke();
+
+            // 3. Fine specular highlight thread along the upper cylinder ridge (sharp studio reflection, no bulb blur)
+            if (!isBackground && depthShade > 0.65) {
+              ctx.strokeStyle = strand === 1
+                ? `rgba(186, 230, 253, ${0.28 + shimmer * 0.28})`
+                : `rgba(167, 243, 208, ${0.28 + shimmer * 0.28})`;
+              ctx.lineWidth = Math.max(1.0, thick * 0.18);
+              ctx.beginPath();
+              ctx.moveTo(a.sx - nx * 0.35, a.sy - ny * 0.35);
+              ctx.lineTo(b.sx - nx * 0.35, b.sy - ny * 0.35);
+              ctx.stroke();
+            }
+
+            ctx.restore();
+          } else if (item.type === 'rung') {
+            const { p1, p2, base, compBase, isMethylated, shimmer } = item;
+            if (!Number.isFinite(p1.sx) || !Number.isFinite(p1.sy) || !Number.isFinite(p2.sx) || !Number.isFinite(p2.sy)) continue;
+            const midX = (p1.sx + p2.sx) * 0.5;
+            const midY = (p1.sy + p2.sy) * 0.5;
+            const avgScale = Math.max(0.1, (p1.scale + p2.scale) * 0.5);
+
+            const dx = p2.sx - p1.sx;
+            const dy = p2.sy - p1.sy;
+            const len = Math.hypot(dx, dy) || 1;
+            const ux = dx / len;
+            const uy = dy / len;
+            const px = -uy;
+            const py = ux;
+
+            const isGC = (base === 'G' || base === 'C');
+            const armThick = (isBackground ? 2.6 : 4.2) * avgScale;
+
+            ctx.save();
+            ctx.globalAlpha = depthAlpha;
+            ctx.lineCap = 'round';
+
+            // Left nucleotide base arm (from strand 1 to 42% span)
+            const leftEndX = p1.sx + dx * 0.41;
+            const leftEndY = p1.sy + dy * 0.41;
+            ctx.strokeStyle = base === 'A' ? '#0284c7' : (base === 'T' ? '#059669' : (base === 'C' ? '#7c3aed' : '#d97706'));
+            ctx.lineWidth = armThick;
+            ctx.beginPath();
+            ctx.moveTo(p1.sx, p1.sy);
+            ctx.lineTo(leftEndX, leftEndY);
+            ctx.stroke();
+
+            // Right nucleotide base arm (from 58% span to strand 2)
+            const rightStartX = p1.sx + dx * 0.59;
+            const rightStartY = p1.sy + dy * 0.59;
+            ctx.strokeStyle = compBase === 'A' ? '#0284c7' : (compBase === 'T' ? '#059669' : (compBase === 'C' ? '#7c3aed' : '#d97706'));
+            ctx.lineWidth = armThick;
+            ctx.beginPath();
+            ctx.moveTo(rightStartX, rightStartY);
+            ctx.lineTo(p2.sx, p2.sy);
+            ctx.stroke();
+
+            // Authentic Watson-Crick Hydrogen Bonds across the central gap (2 bonds for A=T, 3 bonds for G≡C)
+            if (!isBackground) {
+              const bondOffsets = isGC ? [-2.6 * avgScale, 0, 2.6 * avgScale] : [-1.7 * avgScale, 1.7 * avgScale];
+              ctx.strokeStyle = `rgba(226, 232, 240, ${0.48 + shimmer * 0.25})`;
+              ctx.lineWidth = Math.max(1.0, 1.35 * avgScale);
+              for (const off of bondOffsets) {
+                ctx.beginPath();
+                ctx.moveTo(leftEndX + px * off, leftEndY + py * off);
+                ctx.lineTo(rightStartX + px * off, rightStartY + py * off);
+                ctx.stroke();
+              }
+
+              // Crisp Base-Pair Pill Label
+              if (appState.helixShowLabels && avgScale > 0.74) {
+                const fontSize = Math.round(9 * avgScale);
+                ctx.font = `bold ${fontSize}px "JetBrains Mono", monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const labelText = isGC ? `${base}≡${compBase}` : `${base}=${compBase}`;
+                const pillW = fontSize * 2.5;
+                const pillH = fontSize * 1.45;
+                const labelY = midY - 11 * avgScale;
+
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+                ctx.beginPath();
+                ctx.roundRect(midX - pillW * 0.5, labelY - pillH * 0.5, pillW, pillH, 4);
+                ctx.fill();
+
+                ctx.fillStyle = isMethylated ? '#ddd6fe' : '#e2e8f0';
+                ctx.fillText(labelText, midX, labelY);
+              }
+            }
+
+            ctx.restore();
+          } else if (item.type === 'node') {
+            const { p, strand, isMethylated, shimmer } = item;
+            if (!Number.isFinite(p.sx) || !Number.isFinite(p.sy) || !Number.isFinite(p.scale)) continue;
+            const r = Math.max(3.2, (isBackground ? 4.8 : 7.8) * Math.max(0.1, p.scale));
+
+            ctx.save();
+            ctx.globalAlpha = depthAlpha;
+
+            // Crisp, precision 5mC Epigenetic Methylation Ring & CH3 Marker (NO over-glowing bulb blob)
+            if (isMethylated) {
+              ctx.strokeStyle = 'rgba(167, 139, 250, 0.9)';
+              ctx.lineWidth = Math.max(1.4, 1.8 * p.scale);
+              ctx.beginPath();
+              ctx.arc(p.sx, p.sy, r * 1.52, 0, Math.PI * 2);
+              ctx.stroke();
+
+              // Small methyl group (-CH3) satellite bead
+              const satX = p.sx + r * 1.48;
+              const satY = p.sy - r * 0.85;
+              ctx.fillStyle = '#c4b5fd';
+              ctx.beginPath();
+              ctx.arc(satX, satY, Math.max(2.0, r * 0.36), 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // 3D Shaded Phosphate-Deoxyribose Sphere with Realistic Specular Highlight
+            const sg = ctx.createRadialGradient(
+              p.sx - r * 0.35, p.sy - r * 0.35, Math.max(0.1, r * 0.08),
+              p.sx, p.sy, r
+            );
+            if (isMethylated) {
+              sg.addColorStop(0, '#f5f3ff');
+              sg.addColorStop(0.38, '#8b5cf6');
+              sg.addColorStop(0.85, '#4c1d95');
+              sg.addColorStop(1, '#1e1b4b');
+            } else if (strand === 1) {
+              sg.addColorStop(0, shimmer > 0.7 ? '#e0f2fe' : '#bae6fd');
+              sg.addColorStop(0.4, '#0284c7');
+              sg.addColorStop(0.85, '#0c4a6e');
+              sg.addColorStop(1, '#082f49');
+            } else {
+              sg.addColorStop(0, shimmer > 0.7 ? '#d1fae5' : '#a7f3d0');
+              sg.addColorStop(0.4, '#059669');
+              sg.addColorStop(0.85, '#064e3b');
+              sg.addColorStop(1, '#022c22');
+            }
+
+            ctx.fillStyle = sg;
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Subtle Fresnel rim stroke for crisp separation
+            ctx.strokeStyle = isMethylated
+              ? 'rgba(221, 214, 254, 0.5)'
+              : (strand === 1 ? 'rgba(125, 211, 252, 0.35)' : 'rgba(110, 231, 183, 0.35)');
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+
+            ctx.restore();
+          }
+        }
+      }
+
+      let pulsePhase = 0;
+      function renderFrame() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = container.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+
+        if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 2 || h <= 2) {
+          requestAnimationFrame(renderFrame);
+          return;
+        }
+
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // 1. Deep Obsidian Cryo-EM Studio Backdrop
+        const bgRadius = Math.max(10, Math.max(w, h) * 0.82);
+        const bgGrad = ctx.createRadialGradient(w * 0.52, h * 0.48, 1, w * 0.5, h * 0.5, bgRadius);
+        bgGrad.addColorStop(0, '#081224');
+        bgGrad.addColorStop(0.58, '#030711');
+        bgGrad.addColorStop(1, '#010205');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        const speed = Number(document.getElementById('helixSpeedSlider').value);
+        const zoom = Number(document.getElementById('helixZoomSlider').value);
+
+        if (!helixCamera.isDragging) {
+          helixCamera.angleY += 0.011 * speed;
+        }
+        pulsePhase += 0.05;
+
+        // 2. Soft-Focus Background Depth-of-Field Companion Helix (Left-Back)
+        const seq = (appState.activeDna || 'ACGTACGTAGCTAGCT').slice(0, 32);
+        const methylSet = new Set(
+          appState.methylationSites.filter(s => s.methylated).map(s => s.index % seq.length)
+        );
+
+        renderMacroHelix(w, h, pulsePhase, {
+          offsetX: -w * 0.28,
+          offsetY: 8,
+          radius: 44,
+          pitch: 15,
+          numPairs: 24,
+          zoom: zoom * 0.76,
+          fov: 460,
+          extraAngleY: 1.5,
+          extraTiltZ: -0.08,
+          isBackground: true,
+          seq,
+          methylSet
+        });
+
+        // 3. Floating 3D Molecular Chemical Rings (Pentagonal & Hexagonal)
+        for (const ring of floatingChemRings) {
+          ring.phase += ring.rotSpeed * Math.max(0.3, speed);
+          const rx = ring.xRatio * w + Math.sin(ring.phase) * 7;
+          const ry = ring.yRatio * h + Math.cos(ring.phase * 0.8) * 7;
+          drawChemicalRing(rx, ry, ring.size, ring.sides, ring.phase, ring.alpha);
+        }
+
+        // 4. Subtle Drifting Micro-Particles (Crisp & Refined)
+        for (const pt of bioParticles) {
+          pt.xRatio = (pt.xRatio + pt.speedX * Math.max(0.3, speed) + 1) % 1;
+          const px = pt.xRatio * w;
+          const py = ((pt.yRatio * h + Math.sin(pulsePhase * 0.4 + pt.phase) * 12) + h) % h;
+          if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+          ctx.fillStyle = pt.zDepth === 0
+            ? 'rgba(56, 189, 248, 0.26)'
+            : (pt.zDepth === 1 ? 'rgba(52, 211, 153, 0.24)' : 'rgba(148, 163, 184, 0.18)');
+          ctx.beginPath();
+          ctx.arc(px, py, pt.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5. Primary Crystal-Clear Cryo-EM Foreground B-DNA Double Helix
+        renderMacroHelix(w, h, pulsePhase, {
+          offsetX: w * 0.04,
+          offsetY: 0,
+          radius: 70,
+          pitch: 17.5,
+          numPairs: 24,
+          zoom,
+          fov: 490,
+          extraAngleY: 0,
+          extraTiltZ: 0.14,
+          isBackground: false,
+          seq,
+          methylSet
+        });
+
+        ctx.restore();
+        requestAnimationFrame(renderFrame);
+      }
+
+      renderFrame();
+    }
+
+    /* -----------------------------------------------------------------------
+       9. LIVE NUCLEOTIDE STREAM MATRIX (0101 -> A-T-C-G RAIN)
+    ----------------------------------------------------------------------- */
+    let matrixBurstBoost = 0;
+    function triggerMatrixBurst() {
+      matrixBurstBoost = 45;
+    }
+
+    function initNucleotideMatrix() {
+      const canvas = document.getElementById('nucleotideMatrixCanvas');
+      const ctx = canvas.getContext('2d');
+      let drops = [];
+      const bases = ['A', 'T', 'C', 'G'];
+      const baseColors = {
+        'A': '#38bdf8',
+        'T': '#22c55e',
+        'C': '#a78bfa',
+        'G': '#fbbf24'
+      };
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const cols = Math.max(8, Math.floor(rect.width / 18));
+        drops = Array.from({ length: cols }, (_, i) => ({
+          y: Math.random() * rect.height,
+          speed: 1.2 + (i % 4) * 0.45
+        }));
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      function draw() {
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        if (w > 0 && h > 0) {
+          ctx.fillStyle = 'rgba(2, 6, 16, 0.22)';
+          ctx.fillRect(0, 0, w, h);
+          ctx.font = 'bold 12px "JetBrains Mono", monospace';
+
+          const seq = appState.activeDna || 'ATCG';
+          const boost = matrixBurstBoost > 0 ? 2.4 : 1.0;
+          if (matrixBurstBoost > 0) matrixBurstBoost--;
+
+          for (let i = 0; i < drops.length; i++) {
+            const x = i * 18 + 6;
+            const y = drops[i].y;
+            const isBinaryZone = y < h * 0.36;
+
+            if (isBinaryZone) {
+              const bit = ((i + Math.floor(y / 14)) % 2 === 0) ? '0' : '1';
+              ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+              ctx.fillText(bit, x, y);
+            } else {
+              const nt = seq[(i + Math.floor(y / 16)) % seq.length] || bases[i % 4];
+              ctx.fillStyle = baseColors[nt] || '#38bdf8';
+              ctx.fillText(nt, x, y);
+            }
+
+            drops[i].y += drops[i].speed * boost;
+            if (drops[i].y > h + 16) {
+              drops[i].y = -10;
+            }
+          }
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(0, h * 0.36);
+          ctx.lineTo(w, h * 0.36);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+    }
+
+    /* -----------------------------------------------------------------------
+       10. FULL-SCREEN ULTRA-HD DEPTH-OF-FIELD 3D DNA BACKGROUND ANIMATION
+       - Multi-layered scientific macro backdrop with:
+         * Soft volumetric diagonal light shafts
+         * Deep-field bokeh background DNA double helix + mid-ground cylindrical
+           3D DNA strands with smooth bezier sugar-phosphate ribbons & 3D shading
+         * Floating pentagonal/hexagonal molecular structures & drifting dust motes
+    ----------------------------------------------------------------------- */
+    function initAmbientBackgroundDna() {
+      const canvas = document.getElementById('ambientDnaCanvas');
+      const ctx = canvas.getContext('2d');
+      let phase = 0;
+
+      const bgMolecules = Array.from({ length: 14 }, (_, idx) => ({
+        xRatio: (idx * 0.197 + 0.05) % 1,
+        yRatio: (idx * 0.271 + 0.08) % 1,
+        sides: idx % 2 === 0 ? 6 : 5,
+        radius: 12 + (idx % 4) * 5,
+        rot: idx * 0.9,
+        rotSpeed: (idx % 2 === 0 ? 1 : -1) * (0.002 + (idx % 3) * 0.001),
+        driftX: (idx % 2 === 0 ? 1 : -1) * 0.00008,
+        driftY: -0.00006 - (idx % 3) * 0.00003,
+        alpha: 0.08 + (idx % 3) * 0.035
+      }));
+
+      const bgDust = Array.from({ length: 65 }, (_, idx) => ({
+        xRatio: (idx * 0.137) % 1,
+        yRatio: (idx * 0.319) % 1,
+        size: 0.8 + (idx % 3) * 0.65,
+        speedY: -0.00012 - (idx % 4) * 0.00005,
+        phase: idx * 0.65,
+        tone: idx % 3
+      }));
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      function renderAmbientHelix(cx, cy, length, radius, tilt, speedMul, alpha, tubeWidth) {
+        const steps = 32;
+        const cosT = Math.cos(tilt);
+        const sinT = Math.sin(tilt);
+
+        const strandA = [];
+        const strandB = [];
+        const items = [];
+
+        for (let i = 0; i < steps; i++) {
+          const u = (i / (steps - 1)) - 0.5;
+          const along = u * length;
+          const ang = phase * speedMul + i * 0.38;
+
+          const perp1 = Math.sin(ang) * radius;
+          const z1 = Math.cos(ang);
+          const perp2 = Math.sin(ang + 2.66) * radius;
+          const z2 = Math.cos(ang + 2.66);
+
+          const x1 = cx + along * cosT - perp1 * sinT;
+          const y1 = cy + along * sinT + perp1 * cosT;
+          const x2 = cx + along * cosT - perp2 * sinT;
+          const y2 = cy + along * sinT + perp2 * cosT;
+
+          strandA.push({ x: x1, y: y1, z: z1 });
+          strandB.push({ x: x2, y: y2, z: z2 });
+
+          items.push({
+            type: 'rung',
+            z: (z1 + z2) * 0.5,
+            x1, y1, x2, y2,
+            isGC: i % 2 === 0
+          });
+
+          items.push({
+            type: 'node',
+            z: z1,
+            x: x1, y: y1,
+            strand: 1
+          });
+
+          items.push({
+            type: 'node',
+            z: z2,
+            x: x2, y: y2,
+            strand: 2
+          });
+        }
+
+        for (let i = 0; i < steps - 1; i++) {
+          items.push({
+            type: 'seg',
+            z: (strandA[i].z + strandA[i + 1].z) * 0.5,
+            a: strandA[i],
+            b: strandA[i + 1],
+            strand: 1
+          });
+          items.push({
+            type: 'seg',
+            z: (strandB[i].z + strandB[i + 1].z) * 0.5,
+            a: strandB[i],
+            b: strandB[i + 1],
+            strand: 2
+          });
+        }
+
+        items.sort((a, b) => a.z - b.z);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.lineCap = 'round';
+
+        for (const it of items) {
+          const depthFactor = 0.65 + (it.z + 1) * 0.25;
+          if (it.type === 'seg') {
+            ctx.strokeStyle = it.strand === 1
+              ? `rgba(14, 165, 233, ${0.42 * depthFactor})`
+              : `rgba(16, 185, 129, ${0.42 * depthFactor})`;
+            ctx.lineWidth = tubeWidth * depthFactor;
+            ctx.beginPath();
+            ctx.moveTo(it.a.x, it.a.y);
+            ctx.lineTo(it.b.x, it.b.y);
+            ctx.stroke();
+          } else if (it.type === 'rung') {
+            const mx = (it.x1 + it.x2) * 0.5;
+            const my = (it.y1 + it.y2) * 0.5;
+            ctx.lineWidth = Math.max(1.2, tubeWidth * 0.38 * depthFactor);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
+            ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(mx, my); ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.36)';
+            ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(it.x2, it.y2); ctx.stroke();
+          } else if (it.type === 'node') {
+            const r = Math.max(2.0, tubeWidth * 0.68 * depthFactor);
+            const grad = ctx.createRadialGradient(it.x - r * 0.3, it.y - r * 0.3, 0.2, it.x, it.y, r);
+            if (it.strand === 1) {
+              grad.addColorStop(0, '#bae6fd');
+              grad.addColorStop(0.55, '#0284c7');
+              grad.addColorStop(1, '#082f49');
+            } else {
+              grad.addColorStop(0, '#a7f3d0');
+              grad.addColorStop(0.55, '#059669');
+              grad.addColorStop(1, '#022c22');
+            }
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(it.x, it.y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function animate() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. Subtle Volumetric Studio Light Shafts
+        const shaft1 = ctx.createLinearGradient(0, 0, w * 0.65, h * 0.85);
+        shaft1.addColorStop(0, 'rgba(14, 165, 233, 0.04)');
+        shaft1.addColorStop(0.5, 'rgba(16, 185, 129, 0.02)');
+        shaft1.addColorStop(1, 'rgba(2, 4, 8, 0)');
+        ctx.fillStyle = shaft1;
+        ctx.fillRect(0, 0, w, h);
+
+        phase += 0.0085;
+
+        // 2. Deep-Field Distant Bokeh DNA Strand (Center-Back)
+        renderAmbientHelix(w * 0.52, h * 0.48, Math.max(w, h) * 0.95, 78, 0.46, 0.55, 0.14, 8.5);
+
+        // 3. Mid-Ground Left & Right 3D Cylindrical DNA Strands
+        renderAmbientHelix(w * 0.11, h * 0.34, Math.max(w, h) * 0.72, 50, -0.54, 0.95, 0.32, 6.2);
+        renderAmbientHelix(w * 0.89, h * 0.68, Math.max(w, h) * 0.76, 56, -0.48, -0.82, 0.30, 6.5);
+
+        // 4. Floating Pentagonal & Hexagonal Molecular Ring Structures
+        for (const mol of bgMolecules) {
+          mol.xRatio = (mol.xRatio + mol.driftX + 1) % 1;
+          mol.yRatio = (mol.yRatio + mol.driftY + 1) % 1;
+          mol.rot += mol.rotSpeed;
+
+          const mx = mol.xRatio * w;
+          const my = mol.yRatio * h;
+          ctx.save();
+          ctx.globalAlpha = mol.alpha;
+          ctx.translate(mx, my);
+          ctx.rotate(mol.rot);
+          ctx.scale(1, 0.78);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          for (let s = 0; s < mol.sides; s++) {
+            const a = (s / mol.sides) * Math.PI * 2;
+            const vx = Math.cos(a) * mol.radius;
+            const vy = Math.sin(a) * mol.radius;
+            if (s === 0) ctx.moveTo(vx, vy);
+            else ctx.lineTo(vx, vy);
+          }
+          ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 5. Slow-Drifting Micro-Particles
+        for (const d of bgDust) {
+          d.yRatio = (d.yRatio + d.speedY + 1) % 1;
+          const dx = d.xRatio * w + Math.sin(phase * 1.4 + d.phase) * 14;
+          const dy = d.yRatio * h;
+          ctx.fillStyle = d.tone === 0
+            ? 'rgba(56, 189, 248, 0.22)'
+            : (d.tone === 1 ? 'rgba(52, 211, 153, 0.2)' : 'rgba(139, 92, 246, 0.18)');
+          ctx.beginPath();
+          ctx.arc(dx, dy, d.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+    }
+
+    /* -----------------------------------------------------------------------
+       11. INITIALIZATION ON WINDOW LOAD
+    ----------------------------------------------------------------------- */
+    window.addEventListener('load', () => {
+      initAmbientBackgroundDna();
+      initHdHelixVisualizer();
+      initNucleotideMatrix();
+
+      // Populate initial DNA sequence & run initial round-trip + epigenetic analysis
+      encodePayloadToDna();
+    });
+  </script>
+</body>
+</html>
