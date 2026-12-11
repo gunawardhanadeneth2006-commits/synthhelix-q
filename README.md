@@ -2,6 +2,7 @@
 **Zero-Knowledge, Client-Side DNA Digital Data Storage, 3D Epigenetic 5mC Neural Simulator & 512-Bit Bio-Cryptographic Key Forge**
 
 [![Live App](https://img.shields.io/badge/Live_Workstation-synthhelix--q.vercel.app-06b6d4?style=for-the-badge&logo=vercel&logoColor=white)](https://synthhelix-q.vercel.app)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25105931.svg)](https://doi.org/10.5281/zenodo.25105931)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0000--5356--0835-A6CE39?style=for-the-badge&logo=orcid&logoColor=white)](https://orcid.org/0009-0000-5356-0835)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![Zero-Knowledge](https://img.shields.io/badge/Network_Telemetry-0_Bytes_Uploaded-8b5cf6?style=for-the-badge)](#privacy--zero-knowledge-architecture)
